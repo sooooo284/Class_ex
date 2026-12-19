@@ -11,7 +11,7 @@ let state = {
     goalCurrent: 45,
     milestones: ['🍪 다 같이 간식 파티', '🎲 10분 자유놀이', '🎉 보드게임 데이'],
     teacherPassword: '1234',
-    studentCode: '2026'
+    studentCode: '2026', parentCode: '2027'
   },
   students: [],
   books: [],
@@ -64,7 +64,7 @@ function initApp() {
   }
   if (!state.hwSubmissions) state.hwSubmissions = {};
   if (!state.settings.teacherPassword) state.settings.teacherPassword = '1234';
-  if (!state.settings.studentCode) state.settings.studentCode = '2026';
+  normalizeCodes(state.settings);
 
   initDrawCanvas();
   populateStaticSelects();
@@ -122,24 +122,37 @@ function renderAll() {
   loadSettingsForm();
 }
 
-// 로그인 및 교사/학생 모드 전환
-function initAuth() {
-  const savedRole = sessionStorage.getItem(SESSION_KEY);
-  if (savedRole === 'teacher' || savedRole === 'student') {
-    applyAuthRole(savedRole);
-  } else {
-    document.getElementById('login-overlay').classList.remove('hidden');
+const roles = {
+  teacher: { label: '👩‍🏫 교사', tabs: ['tab-classroom', 'tab-books', 'tab-shop', 'tab-family', 'tab-mission', 'tab-print', 'tab-album', 'tab-report'] },
+  student: { label: '🌱 학생', tabs: ['tab-classroom', 'tab-books', 'tab-shop', 'tab-mission'] },
+  parent: { label: '💌 학부모', tabs: ['tab-family', 'tab-mission'] }
+};
+
+function normalizeCodes(settings) {
+  settings.studentCode ||= '2026';
+  if (!settings.parentCode || settings.parentCode === settings.studentCode || settings.parentCode === settings.teacherPassword) {
+    settings.parentCode = ['2027', '2028', '2029'].find(code =>
+      code !== settings.studentCode && code !== settings.teacherPassword);
   }
 }
 
-function switchLoginRole(role) {
-  document.getElementById('role-btn-teacher').classList.toggle('active', role === 'teacher');
-  document.getElementById('role-btn-student').classList.toggle('active', role === 'student');
-  document.getElementById('login-panel-teacher').style.display = role === 'teacher' ? 'block' : 'none';
-  document.getElementById('login-panel-student').style.display = role === 'student' ? 'block' : 'none';
-  document.getElementById('login-error-msg').textContent = '';
+function initAuth() {
+  const saved = sessionStorage.getItem(SESSION_KEY);
+  if (Object.hasOwn(roles, saved)) applyAuthRole(saved);
+  else logout();
 }
 
+function switchLoginRole(role) {
+  for (const key of Object.keys(roles)) {
+    const button = document.getElementById('role-btn-' + key);
+    button.classList.toggle('active', key === role);
+    button.setAttribute('aria-pressed', String(key === role));
+    const panel = document.getElementById('login-panel-' + key);
+    panel.style.display = key === role ? 'block' : 'none';
+    panel.querySelector('input').value = '';
+  }
+  document.getElementById('login-error-msg').textContent = '';
+}
 function loginAsTeacher() {
   const input = document.getElementById('login-teacher-pw').value.trim();
   const expected = state.settings.teacherPassword || '1234';
@@ -152,51 +165,47 @@ function loginAsTeacher() {
   showToast('👩‍🏫 교사 모드로 로그인했어요!');
 }
 
-function loginAsStudent() {
-  const input = document.getElementById('login-student-code').value.trim();
-  const expected = state.settings.studentCode || '2026';
-  if (input !== expected) {
-    document.getElementById('login-error-msg').textContent = '우리 반 입장 코드가 올바르지 않습니다.';
+function loginWithCode(role) {
+  if (role !== 'student' && role !== 'parent') return;
+  const field = document.getElementById('login-' + role + '-code');
+  if (field.value.trim() !== state.settings[role + 'Code']) {
+    document.getElementById('login-error-msg').textContent = roles[role].label + ' 입장 코드를 확인해 주세요.';
     return;
   }
-  document.getElementById('login-student-code').value = '';
-  applyAuthRole('student');
-  showToast('🌱 우리 반 교실에 입장했어요!');
+  field.value = '';
+  applyAuthRole(role);
+  showToast(roles[role].label + ' 모드로 입장했어요!');
 }
 
 function applyAuthRole(role) {
   currentUserRole = role;
   sessionStorage.setItem(SESSION_KEY, role);
-  document.body.classList.toggle('student-mode', role !== 'teacher');
+  document.body.classList.toggle('student-mode', role === 'student');
+  document.body.classList.toggle('parent-mode', role === 'parent');
+  document.getElementById('header-role-badge').textContent = roles[role].label + ' 모드';
+  const tabs = roles[role].tabs;
+  document.querySelectorAll('.nav-tab').forEach(btn => {
+    btn.hidden = !tabs.includes(btn.dataset.tab);
+  });
+  switchTab(tabs[0], document.querySelector('.nav-tab[data-tab="' + tabs[0] + '"]'));
   document.getElementById('login-overlay').classList.add('hidden');
   document.getElementById('login-error-msg').textContent = '';
-
-  const badge = document.getElementById('header-role-badge');
-  if (badge) {
-    badge.textContent = role === 'teacher' ? '👩‍🏫 교사 모드' : '🌱 학생·학부모';
-  }
-  if (role !== 'teacher') {
-    const firstTab = document.querySelector('.nav-tab[data-tab="tab-classroom"]');
-    switchTab('tab-classroom', firstTab);
-  }
+  document.querySelectorAll('body > :not(.login-overlay)').forEach(el => el.inert = false);
 }
 
 function logout() {
+  const lastRole = currentUserRole || 'teacher';
   currentUserRole = null;
   sessionStorage.removeItem(SESSION_KEY);
-  document.body.classList.remove('student-mode', 'photo-mode');
-  const firstTab = document.querySelector('.nav-tab[data-tab="tab-classroom"]');
-  switchTab('tab-classroom', firstTab);
+  document.body.classList.remove('student-mode', 'parent-mode', 'photo-mode');
+  document.querySelectorAll('.open').forEach(el => el.classList.remove('open'));
+  document.querySelectorAll('body > :not(.login-overlay)').forEach(el => el.inert = true);
+  switchLoginRole(lastRole);
   document.getElementById('login-overlay').classList.remove('hidden');
 }
 
-// 탭 전환
 function switchTab(tabId, btn) {
-  const teacherOnlyTabs = ['tab-print', 'tab-album', 'tab-report'];
-  if (currentUserRole !== 'teacher' && teacherOnlyTabs.includes(tabId)) {
-    showToast('교사 로그인 후 이용할 수 있는 코너예요.');
-    return;
-  }
+  if (!roles[currentUserRole]?.tabs.includes(tabId)) return;
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
   document.getElementById(tabId).classList.add('active');
@@ -1095,6 +1104,7 @@ function printOfflineKit(type) {
 
 // 8. 설정 및 데이터 백업
 function loadSettingsForm() {
+  document.getElementById('setting-parent-code').value = state.settings.parentCode;
   document.getElementById('setting-class-name').value = state.settings.className;
   document.getElementById('setting-coin-unit').value = state.settings.coinUnit;
   document.getElementById('setting-goal-title').value = state.settings.goalTitle;
@@ -1110,6 +1120,14 @@ function loadSettingsForm() {
 }
 
 function saveSettings() {
+  if (currentUserRole !== 'teacher') return;
+  const parent = document.getElementById('setting-parent-code').value.trim();
+  const student = document.getElementById('setting-student-code').value.trim();
+  const teacher = document.getElementById('setting-teacher-pw').value.trim() || state.settings.teacherPassword;
+  if (!student || !parent || new Set([student, parent, teacher]).size !== 3) {
+    return showToast('교사 비밀번호와 학생·학부모 코드를 각각 다르게 입력해 주세요.');
+  }
+  state.settings.parentCode = parent;
   state.settings.className = document.getElementById('setting-class-name').value.trim() || '우리 반 마음콩 교실';
   state.settings.coinUnit = document.getElementById('setting-coin-unit').value.trim() || '콩';
   state.settings.goalTitle = document.getElementById('setting-goal-title').value.trim() || '공동체 목표';
@@ -1382,6 +1400,7 @@ function importAllData(event) {
   reader.onload = (e) => {
     try {
       state = JSON.parse(e.target.result);
+      normalizeCodes(state.settings);
       saveState();
       renderAll();
       showToast('백업 데이터를 성공적으로 불러왔어요!');
@@ -1459,6 +1478,7 @@ function renderHomeTab() {
 }
 
 function sendParentCheer() {
+  if (!roles[currentUserRole]?.tabs.includes('tab-family')) return;
   const studentId = document.getElementById('parent-student-select').value;
   const sender = document.getElementById('parent-sender-input').value.trim() || '보호자';
   const message = document.getElementById('parent-message-input').value.trim();
@@ -1572,6 +1592,7 @@ function renderHomeworkSubmissions() {
 function openQrModal() {
   const urlInput = document.getElementById('qr-url-input');
   const warnEl = document.getElementById('qr-local-warning');
+  document.getElementById('qr-parent-code-display').textContent = state.settings.parentCode;
   const codeEl = document.getElementById('qr-student-code-display');
 
   const currentUrl = window.location.href.split('#')[0];
@@ -1648,7 +1669,7 @@ function printQrPoster() {
       ${qrSrc ? `<img src="${qrSrc}" style="width:220px; height:220px; margin:0 auto 16px; display:block;" />` : ''}
       <p style="font-size:0.9rem; word-break:break-all; color:#374151; margin-bottom:16px;">${url}</p>
       <div style="background:#EDF6F1; border:1px solid #B7DEC4; border-radius:10px; padding:12px; font-size:1.05rem;">
-        우리 반 입장 코드: <strong>${code}</strong>
+        학생 입장 코드: <strong>${code}</strong>
       </div>
     </div>
   `;

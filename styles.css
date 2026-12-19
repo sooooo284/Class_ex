@@ -627,7 +627,10 @@ body.photo-mode .student-name {
 }
 body.photo-mode .care-alert,
 body.photo-mode .teacher-only,
-body.student-mode .teacher-only {
+body.parent-mode .classroom-action,
+body.parent-mode .teacher-only,
+body.student-mode .teacher-only,
+.nav-tab[hidden] {
   display: none !important;
 }
 
@@ -677,7 +680,7 @@ body.student-mode .teacher-only {
 
 .login-role-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 18px;
   background: var(--bg-soft);
@@ -686,7 +689,7 @@ body.student-mode .teacher-only {
 }
 
 .login-role-btn {
-  padding: 9px 10px;
+  padding: 10px 2px; word-break: keep-all;
   border: none;
   border-radius: 8px;
   background: transparent;

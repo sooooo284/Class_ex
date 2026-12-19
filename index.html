@@ -24,9 +24,11 @@
 
       <div class="login-role-tabs">
         <button type="button" class="login-role-btn active" id="role-btn-teacher"
-          onclick="switchLoginRole('teacher')">👩‍🏫 교사 로그인</button>
+          onclick="switchLoginRole('teacher')">👩‍🏫 교사</button>
         <button type="button" class="login-role-btn" id="role-btn-student"
-          onclick="switchLoginRole('student')">👧👦 학생·학부모 입장</button>
+          onclick="switchLoginRole('student')">🌱 학생</button>
+        <button type="button" class="login-role-btn" id="role-btn-parent"
+          onclick="switchLoginRole('parent')">💌 학부모</button>
       </div>
 
       <div id="login-panel-teacher">
@@ -42,16 +44,26 @@
 
       <div id="login-panel-student" style="display: none;">
         <div class="form-group">
-          <label>우리 반 입장 코드</label>
+          <label>학생 입장 코드</label>
           <input type="text" id="login-student-code" class="form-control" placeholder="입장 코드를 입력하세요"
-            onkeydown="if(event.key==='Enter') loginAsStudent()" />
+            onkeydown="if(event.key==='Enter') loginWithCode('student')" />
         </div>
-        <button type="button" class="btn btn-mindful" style="width: 100%;" onclick="loginAsStudent()">🌱 우리 반으로
+        <button type="button" class="btn btn-mindful" style="width: 100%;" onclick="loginWithCode('student')">🌱 우리 반으로
           입장하기</button>
-        <div class="login-hint">초기 입장 코드: <code>2026</code> (선생님께 안내받은 코드)</div>
+        <div class="login-hint">선생님께 받은 학생용 코드로 입장하세요.</div>
       </div>
 
-      <div class="login-error" id="login-error-msg"></div>
+      <div id="login-panel-parent" style="display: none;">
+        <div class="form-group">
+          <label for="login-parent-code">학부모 입장 코드</label>
+          <input type="password" id="login-parent-code" class="form-control" placeholder="학부모용 코드를 입력하세요"
+            onkeydown="if(event.key==='Enter') loginWithCode('parent')" />
+        </div>
+        <button type="button" class="btn btn-primary" style="width:100%" onclick="loginWithCode('parent')">💌 학부모로 입장하기</button>
+        <div class="login-hint">응원을 남기고 가정 미션을 확인할 수 있어요.</div>
+      </div>
+
+      <div class="login-error" role="alert" id="login-error-msg"></div>
     </div>
   </div>
 
@@ -70,7 +82,7 @@
 
       <div class="header-actions">
         <span class="gems-badge gems-S" id="header-role-badge">👩‍🏫 교사 모드</span>
-        <button class="btn btn-mindful" onclick="openMindfulModal()">🌬️ 마음챙김</button>
+        <button class="btn btn-mindful classroom-action" onclick="openMindfulModal()">🌬️ 마음챙김</button>
         <button class="btn btn-primary teacher-only" onclick="openClassRewardModal()">✨ 모두에게 코인</button>
         <button class="btn btn-soft teacher-only" id="btn-photo-mode" onclick="togglePhotoMode()">📸 인증샷</button>
         <button class="btn btn-soft teacher-only" onclick="openQrModal()">📱 모바일·QR</button>
@@ -467,8 +479,12 @@
               <input type="text" id="setting-teacher-pw" class="form-control" placeholder="예: 1234" />
             </div>
             <div class="form-group">
-              <label>학생·학부모 입장 코드</label>
+              <label>학생 입장 코드</label>
               <input type="text" id="setting-student-code" class="form-control" placeholder="예: 2026" />
+            </div>
+            <div class="form-group">
+              <label for="setting-parent-code">학부모 입장 코드</label>
+              <input type="text" id="setting-parent-code" class="form-control" />
             </div>
           </div>
           <button class="btn btn-primary" onclick="saveSettings()" style="width: 100%; margin-bottom: 14px;">💾 설정
@@ -789,7 +805,7 @@
         <div id="qr-code-box" style="background:white; padding:14px; border-radius:12px; border:1px solid var(--border-soft);"></div>
       </div>
       <div style="background:#F0FDF4; border:1px solid #BBF7D0; border-radius:10px; padding:10px 12px; font-size:0.85rem; margin-bottom:14px; text-align:center;">
-        학생·학부모 입장 코드: <strong id="qr-student-code-display">2026</strong>
+        학생 입장 코드: <strong id="qr-student-code-display">2026</strong><br />학부모 입장 코드: <strong id="qr-parent-code-display"></strong><br />인쇄물에는 학생 코드만 표시됩니다.
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
         <button class="btn btn-soft" onclick="copyShareLink()">📋 링크 복사</button>
