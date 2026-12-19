@@ -253,58 +253,58 @@ button, input, select, textarea {
 }
 
 /* Navigation Tabs - Clean Horizontal Bar Aligned to 1280px */
-.nav-tabs {
-  background: white;
-  border-bottom: 1px solid var(--border-soft);
-}
-
-.nav-tabs-inner {
-  max-width: 1280px;
-  margin: 0 auto;
+.class-layout {
+  max-width: 1520px;
+  margin: 20px auto 0;
   padding: 0 24px;
-  display: flex;
-  gap: 4px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
 }
-.nav-tabs-inner::-webkit-scrollbar {
-  display: none;
+.nav-tabs {
+  position: sticky;
+  top: var(--menu-top, 90px);
+  background: white;
+  border: 1px solid var(--border-soft);
+  border-radius: 16px;
+  padding: 9px;
+  box-shadow: var(--shadow-sm);
+  max-height: calc(100dvh - var(--menu-top, 90px) - 12px);
+  overflow-y: auto;
 }
-
-.nav-tab {
-  padding: 12px 14px;
+.nav-tabs-inner { display: grid; gap: 5px; }
+.menu-toggle { display: none; }
+.nav-tab, .menu-toggle {
+  width: 100%;
+  padding: 13px 10px;
   border: none;
-  border-bottom: 2.5px solid transparent;
+  border-left: 3px solid transparent;
+  border-radius: 9px;
   background: transparent;
   color: var(--text-muted);
-  font-size: 0.9rem;
+  line-height: 1.45;
+  font-family: inherit;
+  font-size: .9rem;
   font-weight: 600;
+  text-align: left;
+  word-break: keep-all;
   cursor: pointer;
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  transition: color 0.15s ease, border-color 0.15s ease;
 }
-
-.nav-tab:hover {
-  color: var(--text-main);
-}
-
+.nav-tab:hover, .menu-toggle:hover { background: var(--bg-soft); }
 .nav-tab.active {
   color: var(--primary);
-  border-bottom-color: var(--primary);
-  font-weight: 700;
+  background: #e6f5ed;
+  border-left-color: var(--primary);
+  font-weight: 800;
 }
-
-/* Main Container - Exact Same 1280px Grid */
-.main-container {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 20px 24px 64px;
+.main-container { min-width: 0; padding-bottom: 64px; }
+@media (max-width: 1000px) {
+  .class-layout { display: block; margin-top: 12px; padding: 0 16px; }
+  .nav-tabs { position: static; max-height: none; padding: 5px; margin-bottom: 14px; }
+  .menu-toggle { display: block; color: var(--primary); }
+  .menu-toggle[aria-expanded="false"] + .nav-tabs-inner { display: none; }
 }
-
 .tab-panel {
   display: none;
   animation: fadeIn 0.2s ease;
@@ -1059,7 +1059,7 @@ body.student-mode .teacher-only,
     font-size: 0.85rem;
   }
   .main-container {
-    padding: 14px 16px 48px;
+    padding: 0 0 48px;
   }
   .two-col-grid {
     grid-template-columns: 1fr;

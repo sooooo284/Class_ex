@@ -132,8 +132,10 @@
   </section>
 
   <!-- 내비게이션 탭 -->
-  <nav class="nav-tabs">
-    <div class="nav-tabs-inner">
+  <div class="class-layout">
+  <nav class="nav-tabs" aria-label="교실 메뉴">
+    <button class="menu-toggle" type="button" aria-controls="class-menu" aria-expanded="false">☰ 메뉴</button>
+    <div class="nav-tabs-inner" id="class-menu">
       <button class="nav-tab active" data-tab="tab-classroom" onclick="switchTab('tab-classroom', this)">🏫 마음 교실
         (SEL·코인)</button>
       <button class="nav-tab" data-tab="tab-books" onclick="switchTab('tab-books', this)">📚 그림책 보물찾기 (G.E.M.S)</button>
@@ -506,6 +508,7 @@
       </div>
     </section>
   </main>
+  </div>
 
   <!-- 모달 1: 학생 상세 (감정 체크인 + G.E.M.S 코인 + 쿠폰함) -->
   <div class="modal-backdrop" id="student-modal">

@@ -35,6 +35,14 @@ let kediEditMode = false;
 
 // 초기화
 function initApp() {
+  const toggle = document.querySelector('.menu-toggle');
+  toggle.addEventListener('click', () => {
+    toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+  });
+  const header = document.querySelector('.app-header');
+  new ResizeObserver(() => {
+    document.documentElement.style.setProperty('--menu-top', (header.offsetHeight + 14) + 'px');
+  }).observe(header);
   const saved = localStorage.getItem(STORAGE_KEY);
   if (saved) {
     try {
@@ -207,7 +215,16 @@ function switchTab(tabId, btn) {
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
   document.getElementById(tabId).classList.add('active');
-  if (btn) btn.classList.add('active');
+  if (btn) {
+    btn.classList.add('active');
+    const toggle = document.querySelector('.menu-toggle');
+    toggle.textContent = '☰ 메뉴 · ' + btn.textContent.trim().replace(/\s+/g, ' ');
+    toggle.setAttribute('aria-expanded', 'false');
+    if (toggle.offsetWidth) toggle.focus({preventScroll:true});
+    const layout = document.querySelector('.class-layout');
+    const offset = layout.getBoundingClientRect().top - document.querySelector('.app-header').offsetHeight - 14;
+    if (offset < 0) window.scrollBy(0, offset);
+  }
 }
 
 // 인증샷 모드
