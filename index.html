@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>마음보석 교실 | G.E.M.S 그림책 인성·사회정서 플랫폼</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+  <!-- 로그인 화면 -->
+  <div class="login-overlay" id="login-overlay">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="login-brand-icon">💎</div>
+        <h2 id="login-class-title" style="font-size: 1.35rem; color: var(--text-main);">2학년 1반 마음보석 교실</h2>
+        <div style="margin-top: 4px;">
+          <span class="brand-subtitle">G.E.M.S 그림책 보물찾기</span>
+        </div>
+      </div>
+
+      <div class="login-role-tabs">
+        <button type="button" class="login-role-btn active" id="role-btn-teacher"
+          onclick="switchLoginRole('teacher')">👩‍🏫 교사 로그인</button>
+        <button type="button" class="login-role-btn" id="role-btn-student"
+          onclick="switchLoginRole('student')">👧👦 학생·학부모 입장</button>
+      </div>
+
+      <div id="login-panel-teacher">
+        <div class="form-group">
+          <label>교사 비밀번호</label>
+          <input type="password" id="login-teacher-pw" class="form-control" placeholder="비밀번호를 입력하세요"
+            onkeydown="if(event.key==='Enter') loginAsTeacher()" />
+        </div>
+        <button type="button" class="btn btn-primary" style="width: 100%;" onclick="loginAsTeacher()">👩‍🏫 교사로
+          로그인</button>
+        <div class="login-hint">초기 비밀번호: <code>1234</code> (교사 설정에서 변경 가능)</div>
+      </div>
+
+      <div id="login-panel-student" style="display: none;">
+        <div class="form-group">
+          <label>우리 반 입장 코드</label>
+          <input type="text" id="login-student-code" class="form-control" placeholder="입장 코드를 입력하세요"
+            onkeydown="if(event.key==='Enter') loginAsStudent()" />
+        </div>
+        <button type="button" class="btn btn-mindful" style="width: 100%;" onclick="loginAsStudent()">🌱 우리 반으로
+          입장하기</button>
+        <div class="login-hint">초기 입장 코드: <code>2026</code> (선생님께 안내받은 코드)</div>
+      </div>
+
+      <div class="login-error" id="login-error-msg"></div>
+    </div>
+  </div>
+
+  <!-- 상단 헤더 -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-area">
+        <div class="brand-logo" id="header-coin-icon">💎</div>
+        <div class="brand-title">
+          <h1>
+            <span id="header-class-name">2학년 1반 마음보석 교실</span>
+          </h1>
+          <div class="brand-subtitle">G.E.M.S 그림책 보물찾기</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span class="gems-badge gems-S" id="header-role-badge">👩‍🏫 교사 모드</span>
+        <button class="btn btn-mindful" onclick="openMindfulModal()">🌬️ 마음챙김</button>
+        <button class="btn btn-primary teacher-only" onclick="openClassRewardModal()">✨ 모두에게 코인</button>
+        <button class="btn btn-soft teacher-only" id="btn-photo-mode" onclick="togglePhotoMode()">📸 인증샷</button>
+        <button class="btn btn-soft teacher-only" onclick="openQrModal()">📱 모바일·QR</button>
+        <button class="btn btn-soft btn-sm" onclick="logout()">🚪 로그아웃</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 최상단: 우리 반 인성 보물함 코너 -->
+  <section class="treasure-chest-banner">
+    <div class="treasure-chest-inner">
+      <div class="chest-visual">
+        <svg width="96" height="86" viewBox="0 0 120 110" fill="none" xmlns="http://www.w3.org/2000/svg"
+          aria-label="우리 반 보물함">
+          <!-- 열린 보물함 뚜껑 -->
+          <path d="M16 42C16 24 34 14 60 14C86 14 104 24 104 42H16Z" fill="#92400E" stroke="#451A03" stroke-width="3" />
+          <path d="M36 17V42M84 17V42" stroke="#F59E0B" stroke-width="5" />
+          <!-- 보물함 속 반짝이는 G.E.M.S 보석들 (모인 비율에 따라 표시) -->
+          <g id="chest-gems-layer">
+            <polygon points="34,48 44,36 54,48 44,56" fill="#8B5CF6" stroke="#FFFFFF" stroke-width="1.5" />
+            <polygon points="52,44 62,30 72,44 62,54" fill="#0284C7" stroke="#FFFFFF" stroke-width="1.5" />
+            <polygon points="70,48 80,35 90,48 80,56" fill="#F59E0B" stroke="#FFFFFF" stroke-width="1.5" />
+            <polygon points="44,52 54,40 64,52 54,60" fill="#10B981" stroke="#FFFFFF" stroke-width="1.5" />
+            <polygon points="64,52 74,40 84,52 74,60" fill="#EC4899" stroke="#FFFFFF" stroke-width="1.5" />
+          </g>
+          <!-- 보물함 몸통 -->
+          <rect x="14" y="48" width="92" height="48" rx="10" fill="#B45309" stroke="#451A03" stroke-width="3" />
+          <rect x="14" y="48" width="92" height="12" fill="#D97706" stroke="#451A03" stroke-width="2" />
+          <rect x="34" y="48" width="8" height="48" fill="#F59E0B" />
+          <rect x="78" y="48" width="8" height="48" fill="#F59E0B" />
+          <!-- 황금 자물쇠 -->
+          <rect x="52" y="54" width="16" height="18" rx="4" fill="#FDE047" stroke="#78350F" stroke-width="2.5" />
+          <circle cx="60" cy="63" r="2.5" fill="#78350F" />
+          <!-- 반짝이 별 -->
+          <text x="8" y="26" font-size="14">✨</text>
+          <text x="96" y="28" font-size="14">✨</text>
+        </svg>
+        <div class="chest-count-pill"><span id="goal-current">45</span> / <span id="goal-target">100</span> <span
+            class="coin-unit">보석</span></div>
+      </div>
+
+      <div style="flex: 1; min-width: 280px;">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <h2 style="font-size:1.05rem; color:var(--primary);">💎 우리 반 인성 보물함</h2>
+            <span style="font-size:0.85rem; color:var(--text-muted);">목표: <strong id="goal-title-text">우리 반 보드게임
+                데이</strong></span>
+          </div>
+          <span class="gems-badge gems-S" id="chest-status-badge">달성률 45% (45 / 100 보석)</span>
+        </div>
+        <div class="gem-bar-track">
+          <div class="gem-bar-fill" id="goal-progress-bar" style="width: 45%;"></div>
+        </div>
+        <div class="thermo-milestones" id="thermo-milestones"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 내비게이션 탭 -->
+  <nav class="nav-tabs">
+    <div class="nav-tabs-inner">
+      <button class="nav-tab active" data-tab="tab-classroom" onclick="switchTab('tab-classroom', this)">🏫 마음 교실
+        (SEL·코인)</button>
+      <button class="nav-tab" data-tab="tab-books" onclick="switchTab('tab-books', this)">📚 그림책 보물찾기 (G.E.M.S)</button>
+      <button class="nav-tab" data-tab="tab-shop" onclick="switchTab('tab-shop', this)">🛍️ 우리 반 행복 상점</button>
+      <button class="nav-tab" data-tab="tab-family" onclick="switchTab('tab-family', this)">💌 가정 마음 우체통</button>
+      <button class="nav-tab" data-tab="tab-mission" onclick="switchTab('tab-mission', this)">🌟 집에서도 반짝</button>
+      <button class="nav-tab teacher-only" data-tab="tab-print" onclick="switchTab('tab-print', this)">✂️ 교실 활동 꾸러미</button>
+      <button class="nav-tab teacher-only" data-tab="tab-album" onclick="switchTab('tab-album', this)">📷 우리 반 성장 앨범</button>
+      <button class="nav-tab teacher-only" data-tab="tab-report" onclick="switchTab('tab-report', this)">📊 교사
+        리포트·설정</button>
+    </div>
+  </nav>
+
+  <!-- 메인 콘텐츠 -->
+  <main class="main-container">
+    <!-- TAB 1: 마음 교실 -->
+    <section id="tab-classroom" class="tab-panel active">
+      <div class="emotion-bar">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+          <span style="font-weight: 800; font-size:0.92rem;">🌤️ 오늘 마음 날씨:</span>
+          <div class="emotion-pills" id="emotion-summary-pills"></div>
+        </div>
+        <div id="care-alert-box" class="care-alert teacher-only"
+          style="display: none; padding:5px 10px; font-size:0.85rem;"></div>
+      </div>
+
+      <div class="section-toolbar">
+        <div class="section-title">
+          <span>👧👦 우리 반 친구들</span>
+          <span style="font-size: 0.9rem; color: var(--text-muted); font-weight: 400;">(카드를 누르면 마음 날씨·인성 보물 코인을 줄 수
+            있어요)</span>
+        </div>
+        <div class="teacher-only" style="display: flex; flex-wrap: wrap; gap: 8px;">
+          <button class="btn btn-soft btn-sm" onclick="payWeeklyRoles()">💼 1인 1역 주급 주기 (+3)</button>
+          <button class="btn btn-soft btn-sm" onclick="openBulkStudentModal()">📊 엑셀/CSV 명단 일괄 추가</button>
+          <button class="btn btn-soft btn-sm" onclick="openAddStudentModal()">➕ 학생 1명 추가</button>
+        </div>
+      </div>
+
+      <div class="student-grid" id="student-grid"></div>
+
+      <!-- 최근 활동 로그 -->
+      <div class="card teacher-only" style="margin-top: 24px;">
+        <h3 style="margin-bottom: 10px;">📝 최근 마음·인성 코인 기록</h3>
+        <div id="activity-log-list"
+          style="display: flex; flex-direction: column; gap: 6px; font-size: 0.92rem; color: var(--text-muted);"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 그림책 보물찾기 (G.E.M.S) -->
+    <section id="tab-books" class="tab-panel">
+      <div class="section-toolbar">
+        <div class="section-title">📚 그림책 보·물·찾·기 (G.E.M.S)</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+          <select id="book-filter-pillar" class="form-control" style="width: auto;" onchange="renderBooks()">
+            <option value="ALL">전체 영역 (G·E·M·S)</option>
+            <option value="G">G - 나를 가꾸는 성장</option>
+            <option value="E">E - 너를 안아주는 공감</option>
+            <option value="M">M - 우리를 만드는 협력</option>
+            <option value="S">S - 공동체 바른 선택</option>
+          </select>
+          <button class="btn btn-primary btn-sm teacher-only" onclick="openBookModal()">➕ 새 그림책 추가</button>
+          <button class="btn btn-soft btn-sm teacher-only" onclick="exportBooksJSON()">📤 도서목록 내보내기</button>
+          <label class="btn btn-soft btn-sm teacher-only" style="cursor: pointer;">
+            📥 도서목록 가져오기
+            <input type="file" accept=".json" style="display: none;" onchange="importBooksJSON(event)" />
+          </label>
+        </div>
+      </div>
+
+      <div class="book-grid" id="book-grid"></div>
+
+      <!-- 사고 루틴 디지털 보드 & 학생 스스로 인성가치 선언 -->
+      <div class="routine-board" id="routine-board">
+        <div class="section-toolbar" style="margin-bottom: 8px;">
+          <div>
+            <h3 id="active-routine-title">✨ 그림책 사고 루틴 보드</h3>
+            <p id="active-routine-desc" style="font-size: 0.9rem; color: #78350F;">위에서 그림책을 선택하면 아이들과 함께 채우는 사고 루틴 보드가
+              열립니다.</p>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <select id="routine-selector" class="form-control" style="width: auto;"
+              onchange="changeRoutineTemplate(this.value)"></select>
+            <button class="btn btn-soft btn-sm" onclick="printCurrentRoutine()">🖨️ 활동지 인쇄</button>
+          </div>
+        </div>
+
+        <div class="routine-fields" id="routine-fields"></div>
+
+        <div
+          style="background: white; padding: 14px; border-radius: 12px; border: 2px dashed #F59E0B; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between;">
+          <div style="flex: 1; min-width: 240px;">
+            <label style="font-weight: 800; display: block; margin-bottom: 4px;">💎 우리가 스스로 찾은 오늘의 인성 보물 & 실천 약속
+              선언하기</label>
+            <input type="text" id="discovered-value-input" class="form-control"
+              placeholder="예: 친구의 다름을 '아 그렇구나' 하고 존중하기!" />
+          </div>
+          <button class="btn btn-primary" onclick="declareDiscoveredValue()">🌟 보물 선언 + 전원 코인(+2)</button>
+        </div>
+
+        <div id="declared-values-list" style="margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 우리 반 행복 상점 -->
+    <section id="tab-shop" class="tab-panel">
+      <div class="section-toolbar">
+        <div class="section-title">🛍️ 우리 반 행복 상점 & 착한 가게</div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <select id="shop-buyer-select" class="form-control" style="width: auto;"></select>
+          <button class="btn btn-soft btn-sm teacher-only" onclick="openAddShopItemModal()">➕ 상점 품목 추가</button>
+        </div>
+      </div>
+
+      <div class="card"
+        style="margin-bottom: 20px; background: linear-gradient(135deg, #FEF3C7 0%, #ECFDF5 100%); border-color: #FDE68A;">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;">
+          <div>
+            <h3 style="margin-bottom: 4px;">🌳 우리 반 공동체 보석함 함께 모으기</h3>
+            <p style="font-size: 0.9rem; color: #374151;">선택한 학생이 가진 코인을 학급 공동 목표에 자발적으로 기부할 수 있어요!</p>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button class="btn btn-mindful btn-sm" onclick="donateToClassGoal(2)">💝 2콩 기부하기</button>
+            <button class="btn btn-mindful btn-sm" onclick="donateToClassGoal(5)">🌟 5콩 기부하기</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="shop-grid" id="shop-grid"></div>
+    </section>
+
+    <!-- TAB 4: 가정 마음 우체통 (학부모 응원 보석) -->
+    <section id="tab-family" class="tab-panel">
+      <div class="card" style="background: linear-gradient(135deg, #FFFFFF 0%, #F0FDF4 100%); border-color: #A7D7B8;">
+        <h3 style="margin-bottom: 6px; color: var(--primary);">💌 가정 마음 우체통 — 학부모님 응원 한마디</h3>
+        <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 12px;">
+          가정에서 아이가 인성 보물을 실천했을 때, 따뜻한 응원의 말과 마음보석(+1)을 선물해 주세요!
+        </p>
+        <div class="two-col-grid">
+          <div>
+            <div class="form-group">
+              <label>우리 아이 선택</label>
+              <select id="parent-student-select" class="form-control"></select>
+            </div>
+            <div class="form-group">
+              <label>보내는 분 (예: 엄마, 아빠, 할머니)</label>
+              <input type="text" id="parent-sender-input" class="form-control" placeholder="예: 사랑하는 엄마가" />
+            </div>
+            <div class="form-group">
+              <label>응원 멘트</label>
+              <textarea id="parent-message-input" class="form-control" rows="2"
+                placeholder="예: 오늘 동생에게 양보하는 모습이 정말 멋졌어!"></textarea>
+            </div>
+            <button class="btn btn-primary" style="width: 100%;" onclick="sendParentCheer()">💎 응원 멘트 남기고 +1 보석
+              선물하기</button>
+          </div>
+          <div>
+            <strong style="font-size: 0.92rem; display: block; margin-bottom: 8px;">✨ 최근 도착한 학부모님 응원</strong>
+            <div id="parent-cheers-list"
+              style="display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto;">
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: 집에서도 반짝 (가정 실천 미션 & 인증방) -->
+    <section id="tab-mission" class="tab-panel">
+      <div class="card" style="margin-bottom: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+          <h3 style="color: var(--primary);">🌟 집에서도 반짝! 가정 실천 미션방</h3>
+          <button class="btn btn-soft btn-sm teacher-only" onclick="addNewHomeworkPrompt()">➕ 새 미션 내기</button>
+        </div>
+        <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 12px;">
+          집에서 인성 미션이나 과제를 실천하고 인증 사진을 올리면 마음보석(+2)이 적립돼요!
+        </p>
+        <div class="form-group">
+          <label>오늘의 가정 실천 미션 선택</label>
+          <select id="homework-select" class="form-control" onchange="renderHomeworkSubmissions()"></select>
+        </div>
+        <div class="two-col-grid">
+          <div class="form-group">
+            <label>학생 이름</label>
+            <select id="hw-student-select" class="form-control"></select>
+          </div>
+          <div class="form-group">
+            <label>인증 사진 업로드 (선택)</label>
+            <input type="file" id="hw-photo-input" accept="image/*" class="form-control" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>집에서 실천한 한 줄 소감</label>
+          <input type="text" id="hw-note-input" class="form-control" placeholder="예: 가족과 불 끄고 그림자 놀이 했어요!" />
+        </div>
+        <button class="btn btn-mindful" style="width: 100%;" onclick="submitHomework()">🙌 미션 완료! (+2 보석)</button>
+      </div>
+
+      <div class="card">
+        <div class="section-toolbar" style="margin-bottom: 12px;">
+          <h3>📋 우리 반 가정 실천 현황</h3>
+          <span class="gems-badge gems-S" id="hw-progress-badge">0 / 12명 완료</span>
+        </div>
+        <div class="book-grid" id="hw-submissions-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 6: 교실 활동 꾸러미 (교실 인쇄 자료) -->
+    <section id="tab-print" class="tab-panel teacher-only">
+      <div class="section-toolbar">
+        <div class="section-title">✂️ 교실 활동 꾸러미 (바로 인쇄해 쓰는 실물 자료)</div>
+      </div>
+      <div class="four-col-grid"
+        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px;">
+        <div class="card" style="text-align: center;">
+          <div style="font-size: 2.2rem; margin-bottom: 6px;">🪙</div>
+          <h4>실물 마음콩 화폐 도안</h4>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin: 6px 0 12px;">행복 장터 놀이에서 손에 쥐어줄 실물 코인 인쇄</p>
+          <button class="btn btn-soft btn-sm" onclick="printOfflineKit('coins')">🖨️ 인쇄하기</button>
+        </div>
+        <div class="card" style="text-align: center;">
+          <div style="font-size: 2.2rem; margin-bottom: 6px;">🎟️</div>
+          <h4>행복 상점 실물 쿠폰</h4>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin: 6px 0 12px;">상점 품목이 담긴 교실용 쿠폰 카드 인쇄</p>
+          <button class="btn btn-soft btn-sm" onclick="printOfflineKit('coupons')">🖨️ 인쇄하기</button>
+        </div>
+        <div class="card" style="text-align: center;">
+          <div style="font-size: 2.2rem; margin-bottom: 6px;">🌤️</div>
+          <h4>저학년 SEL 마음·감사 엽서</h4>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin: 6px 0 12px;">마음 우체국 · 오늘의 마음 날씨 그림 일기 활동지</p>
+          <button class="btn btn-soft btn-sm" onclick="printOfflineKit('sel_sheet')">🖨️ 인쇄하기</button>
+        </div>
+        <div class="card" style="text-align: center;">
+          <div style="font-size: 2.2rem; margin-bottom: 6px;">📄</div>
+          <h4>학급 성장 종합 리포트</h4>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin: 6px 0 12px;">사전-사후 그래프 + 활동 사진 + 성찰 종합 인쇄</p>
+          <button class="btn btn-primary btn-sm" onclick="printOfflineKit('contest_report')">🖨️ 리포트 인쇄</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 7: 우리 반 성장 앨범 (활동 사진 아카이브) -->
+    <section id="tab-album" class="tab-panel teacher-only">
+      <div class="section-toolbar">
+        <div class="section-title">📷 우리 반 성장 앨범 (사회정서 활동 사진 아카이브)</div>
+      </div>
+
+      <div class="card" style="margin-bottom: 20px;">
+        <h4 style="margin-bottom: 10px;">새 교실 활동 기록 추가하기</h4>
+        <div class="two-col-grid">
+          <div>
+            <div class="form-group">
+              <label>활동 제목 (예: 「곰씨의 의자」 관점의 원 활동)</label>
+              <input type="text" id="album-title" class="form-control" placeholder="활동명을 입력하세요" />
+            </div>
+            <div class="form-group">
+              <label>G.E.M.S 영역 & 날짜</label>
+              <div style="display: flex; gap: 8px;">
+                <select id="album-pillar" class="form-control">
+                  <option value="G">G - 나를 가꾸는 성장</option>
+                  <option value="E">E - 너를 안아주는 공감</option>
+                  <option value="M">M - 우리를 만드는 협력</option>
+                  <option value="S">S - 공동체 바른 선택</option>
+                </select>
+                <input type="date" id="album-date" class="form-control" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label>활동 사진 선택 (교실·활동지·장터 사진)</label>
+              <input type="file" id="album-photo-input" accept="image/*" class="form-control" />
+            </div>
+          </div>
+          <div>
+            <div class="form-group">
+              <label>학생의 반짝이는 소감</label>
+              <input type="text" id="album-student-quote" class="form-control"
+                placeholder="예: 친구와 생각이 달라도 존중할 거예요! - 박보물" />
+            </div>
+            <div class="form-group">
+              <label>교사 성찰 및 학부모 피드백</label>
+              <textarea id="album-teacher-note" class="form-control" rows="3"
+                placeholder="활동 중 관찰한 아이들의 변화나 성찰을 기록하세요"></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="addAlbumEntry()" style="width: 100%;">📌 성장 앨범에 저장하기</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="album-grid" id="album-grid"></div>
+    </section>
+
+    <!-- TAB 5: 교사 리포트·설정 -->
+    <section id="tab-report" class="tab-panel">
+      <div class="two-col-grid">
+        <div class="card">
+          <div class="section-toolbar">
+            <h3>📈 KEDI형 사전-사후 인성·SEL 변화 그래프</h3>
+            <button class="btn btn-soft btn-sm" onclick="toggleKediEdit()">✏️ 점수 수정</button>
+          </div>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 14px;">
+            회색 막대: 3월(사전) / 파란 막대: 8월·학기말(사후) — 학급 성장 기록·보고서용
+          </p>
+          <div id="kedi-chart-container"></div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-bottom: 12px;">⚙️ 학급 설정 및 데이터 백업</h3>
+          <div class="form-group">
+            <label>학급 이름</label>
+            <input type="text" id="setting-class-name" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label>코인 단위 이름 (예: 콩, 별, 보물)</label>
+            <input type="text" id="setting-coin-unit" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label>학급 공동체 목표 이름 & 목표 코인</label>
+            <div style="display: flex; gap: 8px;">
+              <input type="text" id="setting-goal-title" class="form-control" />
+              <input type="number" id="setting-goal-target" class="form-control" style="width: 110px;" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>우리 반 보물함 단계별 보상 (30% / 60% / 100%)</label>
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px;">
+              <input type="text" id="setting-m1" class="form-control" placeholder="30% 보상" />
+              <input type="text" id="setting-m2" class="form-control" placeholder="60% 보상" />
+              <input type="text" id="setting-m3" class="form-control" placeholder="100% 보상" />
+            </div>
+          </div>
+          <div class="two-col-grid">
+            <div class="form-group">
+              <label>교사 로그인 비밀번호</label>
+              <input type="text" id="setting-teacher-pw" class="form-control" placeholder="예: 1234" />
+            </div>
+            <div class="form-group">
+              <label>학생·학부모 입장 코드</label>
+              <input type="text" id="setting-student-code" class="form-control" placeholder="예: 2026" />
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="saveSettings()" style="width: 100%; margin-bottom: 14px;">💾 설정
+            저장</button>
+
+          <hr style="margin: 14px 0; border: none; border-top: 1px solid var(--border-soft);" />
+          <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+            <button class="btn btn-soft btn-sm" onclick="exportAllData()">📤 전체 데이터 백업(JSON)</button>
+            <label class="btn btn-soft btn-sm" style="cursor: pointer;">
+              📥 백업 불러오기
+              <input type="file" accept=".json" style="display: none;" onchange="importAllData(event)" />
+            </label>
+            <button class="btn btn-soft btn-sm" style="color: #DC2626;" onclick="resetAllData()">🗑️ 초기 샘플로 리셋</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 모달 1: 학생 상세 (감정 체크인 + G.E.M.S 코인 + 쿠폰함) -->
+  <div class="modal-backdrop" id="student-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="modal-student-title">🐥 김보물</h2>
+        <button class="close-btn" onclick="closeModal('student-modal')">✕</button>
+      </div>
+
+      <div style="margin-bottom: 16px;">
+        <div style="font-weight: 800; margin-bottom: 8px;">🌤️ 오늘의 마음 날씨 고르기</div>
+        <div id="modal-emotion-buttons" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;"></div>
+        <div id="modal-emotion-feedback"
+          style="margin-top: 8px; padding: 8px 12px; background: #F0FDF4; border-radius: 8px; font-size: 0.9rem; color: #065F46;">
+        </div>
+      </div>
+
+      <div style="margin-bottom: 16px;">
+        <div style="font-weight: 800; margin-bottom: 8px;">💎 G.E.M.S 인성 보물 코인 주기 (+1콩)</div>
+        <div id="modal-gems-buttons" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;"></div>
+      </div>
+
+      <div
+        style="display: flex; justify-content: space-between; align-items: center; background: #DCFCE7; padding: 10px 14px; border-radius: 10px; margin-bottom: 12px;">
+        <span>현재 보유 코인: <strong id="modal-student-coins">0</strong> <span class="coin-unit">콩</span></span>
+        <div style="display: flex; gap: 6px;">
+          <button class="btn btn-primary btn-sm" onclick="printStudentReportCard()">📄 성장 성적표 인쇄</button>
+          <button class="btn btn-soft btn-sm teacher-only" onclick="adjustStudentCoin(-1)">-1콩 조정</button>
+        </div>
+      </div>
+
+      <!-- 내 캐릭터 그리기 / 업로드 -->
+      <div style="margin-bottom: 14px; padding: 12px; background: var(--bg-soft); border-radius: 12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <span style="font-weight: 800;">🎨 나만의 캐릭터 꾸미기</span>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-soft btn-sm" onclick="toggleCharDrawBox()">✏️ 직접 그리기</button>
+            <label class="btn btn-soft btn-sm" style="cursor:pointer;">
+              📷 그림 사진 올리기
+              <input type="file" accept="image/*" style="display:none;" onchange="uploadStudentCharImage(event)" />
+            </label>
+          </div>
+        </div>
+        <div id="char-draw-box" style="display:none; margin-top:10px; text-align:center;">
+          <div style="display:flex; justify-content:center; gap:6px; margin-bottom:8px; align-items:center;">
+            <span class="color-dot active" style="background:#1F3327;" onclick="setDrawColor('#1F3327', this)"></span>
+            <span class="color-dot" style="background:#EF4444;" onclick="setDrawColor('#EF4444', this)"></span>
+            <span class="color-dot" style="background:#F59E0B;" onclick="setDrawColor('#F59E0B', this)"></span>
+            <span class="color-dot" style="background:#10B981;" onclick="setDrawColor('#10B981', this)"></span>
+            <span class="color-dot" style="background:#3B82F6;" onclick="setDrawColor('#3B82F6', this)"></span>
+            <span class="color-dot" style="background:#8B5CF6;" onclick="setDrawColor('#8B5CF6', this)"></span>
+            <button class="btn btn-soft btn-sm" onclick="clearCharCanvas()">지우기</button>
+          </div>
+          <div class="draw-canvas-wrap">
+            <canvas id="char-draw-canvas" width="220" height="220"></canvas>
+          </div>
+          <div style="margin-top:8px;">
+            <button class="btn btn-primary btn-sm" onclick="saveDrawnCharacter()">💾 내 캐릭터로 저장!</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-weight: 800; margin-bottom: 6px;">🎟️ 보유한 행복 상점 쿠폰</div>
+        <div id="modal-student-coupons" style="font-size: 0.9rem; color: var(--text-muted);"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 모달 2: 다중 마음챙김 교실 -->
+  <div class="modal-backdrop" id="mindful-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>🌿 우리 반 마음챙김 쉼터</h2>
+        <button class="close-btn" onclick="stopMindfulTimer(); closeModal('mindful-modal')">✕</button>
+      </div>
+      <div class="mindful-tabs">
+        <button class="btn btn-soft btn-sm active" onclick="switchMindfulMode('breath', this)">🌬️ 풍선 호흡</button>
+        <button class="btn btn-soft btn-sm" onclick="switchMindfulMode('body', this)">🧘 바디스캔·기지개</button>
+        <button class="btn btn-soft btn-sm" onclick="switchMindfulMode('sound', this)">👂 1분 소리 명상</button>
+        <button class="btn btn-soft btn-sm" onclick="switchMindfulMode('gratitude', this)">🙏 오늘의 감사 한 줄</button>
+      </div>
+
+      <!-- 1) 풍선 호흡 -->
+      <div id="mindful-mode-breath" class="breath-stage">
+        <p style="font-size: 1.05rem; color: var(--text-muted);">편안히 앉아 동그라미에 맞춰 천천히 숨을 쉬어 보아요.</p>
+        <div class="breath-circle" id="breath-circle">준비!</div>
+        <div style="font-size: 1.4rem; font-weight: 800; margin-bottom: 14px;" id="breath-countdown">60초</div>
+        <div style="display: flex; justify-content: center; gap: 10px;">
+          <button class="btn btn-mindful" onclick="startMindfulTimer()">▶️ 호흡 시작</button>
+          <button class="btn btn-primary" onclick="completeMindfulReward('풍선 호흡')">🎉 완료! 전원 +1콩</button>
+        </div>
+      </div>
+
+      <!-- 2) 바디스캔 & 스트레칭 -->
+      <div id="mindful-mode-body" class="breath-stage" style="display:none;">
+        <div style="font-size: 3.5rem; margin-bottom: 8px;">🧘‍♀️</div>
+        <h3 id="body-step-title" style="color: var(--primary); margin-bottom: 8px;">1단계: 발끝과 다리에 힘 줬다 빼기</h3>
+        <p id="body-step-desc" style="color: var(--text-muted); margin-bottom: 16px;">발가락을 5초 동안 꾹 오므렸다가, 후~ 하고 힘을 빼
+          보아요.</p>
+        <div style="display: flex; justify-content: center; gap: 8px; margin-bottom: 14px;">
+          <button class="btn btn-soft btn-sm" onclick="setBodyStep(0)">1. 발·다리</button>
+          <button class="btn btn-soft btn-sm" onclick="setBodyStep(1)">2. 어깨·목</button>
+          <button class="btn btn-soft btn-sm" onclick="setBodyStep(2)">3. 얼굴 미소</button>
+          <button class="btn btn-soft btn-sm" onclick="setBodyStep(3)">4. 기지개 쭉!</button>
+        </div>
+        <button class="btn btn-primary" onclick="completeMindfulReward('바디스캔 스트레칭')">🎉 몸과 마음 이완 완료! 전원 +1콩</button>
+      </div>
+
+      <!-- 3) 소리 명상 -->
+      <div id="mindful-mode-sound" class="breath-stage" style="display:none;">
+        <div style="font-size: 3.5rem; margin-bottom: 8px;">🔔</div>
+        <h3 style="color: var(--primary); margin-bottom: 8px;">마음의 귀로 작은 소리 3가지 찾기</h3>
+        <p style="color: var(--text-muted); margin-bottom: 14px;">눈을 살며시 감고, 종소리가 완전히 사라질 때까지 귀 기울여 들어 보아요.</p>
+        <div style="display: flex; justify-content: center; gap: 10px; margin-bottom: 14px;">
+          <button class="btn btn-mindful" onclick="playSingingBowl()">🔔 명상 종소리 울리기</button>
+          <button class="btn btn-primary" onclick="completeMindfulReward('소리 명상')">🎉 완료! 전원 +1콩</button>
+        </div>
+      </div>
+
+      <!-- 4) 감사 한 줄 -->
+      <div id="mindful-mode-gratitude" style="display:none; padding: 14px 4px;">
+        <h3 style="color: var(--primary); margin-bottom: 8px; text-align:center;">🙏 오늘 내 마음을 따뜻하게 해준 감사 한 줄</h3>
+        <p style="color: var(--text-muted); font-size:0.9rem; text-align:center; margin-bottom: 12px;">고마웠던 친구나 가족, 오늘
+          잘한 일을 함께 나누어 보아요.</p>
+        <input type="text" id="mindful-gratitude-input" class="form-control" placeholder="예: 급식 시간에 웃으며 인사해 준 친구야 고마워!"
+          style="margin-bottom: 12px;" />
+        <button class="btn btn-primary" style="width:100%;" onclick="submitGratitudeMindful()">💌 감사 나누고 전원 +1콩</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 모달 3: 새 그림책 추가/수정 -->
+  <div class="modal-backdrop" id="book-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="book-modal-title">📚 새 그림책 등록</h2>
+        <button class="close-btn" onclick="closeModal('book-modal')">✕</button>
+      </div>
+      <input type="hidden" id="edit-book-id" />
+      <div class="form-group">
+        <label>그림책 제목</label>
+        <input type="text" id="book-title-input" class="form-control" placeholder="예: 괜찮아 아저씨" />
+      </div>
+      <div class="two-col-grid">
+        <div class="form-group">
+          <label>연계 인성 보물 (G.E.M.S)</label>
+          <select id="book-treasure-select" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label>추천 사고 루틴</label>
+          <select id="book-routine-select" class="form-control"></select>
+        </div>
+      </div>
+      <div class="two-col-grid">
+        <div class="form-group">
+          <label>대표 이모지</label>
+          <input type="text" id="book-emoji-input" class="form-control" value="📖" />
+        </div>
+        <div class="form-group">
+          <label>추천 시기/월</label>
+          <input type="text" id="book-month-input" class="form-control" placeholder="예: 5월" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>표지 이미지 URL (선택)</label>
+        <input type="text" id="book-cover-url" class="form-control" placeholder="https://..." />
+      </div>
+      <div class="form-group">
+        <label>교사 수업 발문 & 온책읽기 팁</label>
+        <textarea id="book-tip-input" class="form-control" rows="2" placeholder="아이들과 나눌 핵심 질문을 적어주세요"></textarea>
+      </div>
+      <button class="btn btn-primary" onclick="saveBook()" style="width: 100%;">💾 그림책 저장하기</button>
+    </div>
+  </div>
+
+  <!-- 모달 4: 학생 추가 -->
+  <div class="modal-backdrop" id="add-student-modal">
+    <div class="modal-box" style="max-width: 420px;">
+      <div class="modal-header">
+        <h2>👧👦 새 학생 추가</h2>
+        <button class="close-btn" onclick="closeModal('add-student-modal')">✕</button>
+      </div>
+      <div class="form-group">
+        <label>학생 이름</label>
+        <input type="text" id="new-student-name" class="form-control" placeholder="예: 서보물" />
+      </div>
+      <div class="form-group">
+        <label>아바타 이모지</label>
+        <input type="text" id="new-student-avatar" class="form-control" value="🐣" />
+      </div>
+      <div class="form-group">
+        <label>1인 1역 역할</label>
+        <input type="text" id="new-student-role" class="form-control" placeholder="예: 칠판 도우미" />
+      </div>
+      <button class="btn btn-primary" onclick="addStudent()" style="width: 100%;">➕ 추가하기</button>
+    </div>
+  </div>
+
+  <!-- 모달 5: 학급 전체 코인 주기 -->
+  <div class="modal-backdrop" id="class-reward-modal">
+    <div class="modal-box" style="max-width: 460px;">
+      <div class="modal-header">
+        <h2>✨ 우리 반 모두에게 코인 주기</h2>
+        <button class="close-btn" onclick="closeModal('class-reward-modal')">✕</button>
+      </div>
+      <p style="margin-bottom: 12px; color: var(--text-muted);">어떤 인성 보물을 잘 실천했나요? 전원에게 +1콩이 지급됩니다.</p>
+      <div id="class-reward-gems" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;"></div>
+    </div>
+  </div>
+
+  <!-- 모달 6: 상점 품목 추가 -->
+  <div class="modal-backdrop" id="shop-item-modal">
+    <div class="modal-box" style="max-width: 420px;">
+      <div class="modal-header">
+        <h2>🛍️ 새 상점 품목 등록</h2>
+        <button class="close-btn" onclick="closeModal('shop-item-modal')">✕</button>
+      </div>
+      <div class="form-group">
+        <label>품목 이름</label>
+        <input type="text" id="new-shop-name" class="form-control" placeholder="예: 보드게임 우선 선택권" />
+      </div>
+      <div class="two-col-grid">
+        <div class="form-group">
+          <label>아이콘</label>
+          <input type="text" id="new-shop-icon" class="form-control" value="🎁" />
+        </div>
+        <div class="form-group">
+          <label>가격 (코인)</label>
+          <input type="number" id="new-shop-price" class="form-control" value="10" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>유형</label>
+        <select id="new-shop-type" class="form-control">
+          <option value="normal">행복 상점 (관계·특권 쿠폰)</option>
+          <option value="ethical">착한 가게 (가치 소비·기부)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>설명</label>
+        <input type="text" id="new-shop-desc" class="form-control" placeholder="아이들에게 보여줄 짧은 설명" />
+      </div>
+      <button class="btn btn-primary" onclick="addShopItem()" style="width: 100%;">➕ 등록하기</button>
+    </div>
+  </div>
+
+  <!-- 모달 7: 엑셀/CSV 학생 명단 일괄 추가 -->
+  <div class="modal-backdrop" id="bulk-student-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>📊 엑셀 / CSV로 학생 명단 일괄 추가</h2>
+        <button class="close-btn" onclick="closeModal('bulk-student-modal')">✕</button>
+      </div>
+      <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 12px;">
+        엑셀에서 학생 이름(또는 <code>이름, 역할</code>)을 복사해 아래에 붙여넣거나 CSV 파일을 올려주세요.
+      </p>
+      <div style="display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
+        <button class="btn btn-soft btn-sm" onclick="downloadStudentCSVTemplate()">📄 CSV 양식 받기</button>
+        <label class="btn btn-soft btn-sm" style="cursor: pointer;">
+          📂 CSV 파일 올리기
+          <input type="file" accept=".csv,.txt" style="display: none;" onchange="handleStudentCSVUpload(event)" />
+        </label>
+      </div>
+      <div class="form-group">
+        <label>엑셀 붙여넣기 (한 줄에 1명, 쉼표 또는 탭으로 역할 구분 가능)</label>
+        <textarea id="bulk-student-textarea" class="form-control" rows="6"
+          placeholder="김하늘&#9;우유 도우미&#10;이바다&#9;칠판 지우개&#10;박별"></textarea>
+      </div>
+      <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 12px;">
+        <input type="checkbox" id="bulk-replace-mode" />
+        <label for="bulk-replace-mode" style="font-size: 0.9rem; cursor: pointer;">기존 샘플 명단을 지우고 새 명단으로 교체하기</label>
+      </div>
+      <button class="btn btn-primary" style="width: 100%;" onclick="importBulkStudents()">✅ 명단 일괄 등록하기</button>
+    </div>
+  </div>
+
+  <!-- 모달 8: 모바일 접속 링크 & QR 공유 -->
+  <div class="modal-backdrop" id="qr-modal">
+    <div class="modal-box" style="max-width: 460px;">
+      <div class="modal-header">
+        <h2>📱 모바일 접속 링크 & QR 코드</h2>
+        <button class="close-btn" onclick="closeModal('qr-modal')">✕</button>
+      </div>
+      <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 12px;">
+        스마트폰이나 태블릿 카메라로 아래 QR 코드를 스캔하면 바로 우리 반 교실에 입장할 수 있어요.
+      </p>
+      <div id="qr-local-warning"
+        style="display:none; background:#FFFBEB; border:1px solid #FDE68A; color:#92400E; padding:10px 12px; border-radius:10px; font-size:0.82rem; margin-bottom:12px;">
+        현재 PC 전용 주소(<code>file://</code> 또는 <code>localhost</code>)로 열려 있어요. 핸드폰에서 열려면 같은 와이파이의 PC 주소(예: <code>http://192.168.0.10:8080</code>)나 배포된 웹 주소를 아래에 입력해 주세요.
+      </div>
+      <div class="form-group">
+        <label>공유할 교실 접속 링크</label>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="qr-url-input" class="form-control" placeholder="https://..." />
+          <button class="btn btn-soft btn-sm" onclick="generateQrCode()" style="white-space:nowrap;">🔄 생성</button>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:center; padding:18px; background:var(--bg-soft); border-radius:14px; margin:14px 0;">
+        <div id="qr-code-box" style="background:white; padding:14px; border-radius:12px; border:1px solid var(--border-soft);"></div>
+      </div>
+      <div style="background:#F0FDF4; border:1px solid #BBF7D0; border-radius:10px; padding:10px 12px; font-size:0.85rem; margin-bottom:14px; text-align:center;">
+        학생·학부모 입장 코드: <strong id="qr-student-code-display">2026</strong>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <button class="btn btn-soft" onclick="copyShareLink()">📋 링크 복사</button>
+        <button class="btn btn-primary" onclick="printQrPoster()">🖨️ QR 안내장 인쇄</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 인쇄 전용 영역 -->
+  <div id="print-area"></div>
+
+  <!-- 토스트 알림 -->
+  <div class="toast" id="toast"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+
+</html>
