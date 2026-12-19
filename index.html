@@ -28,7 +28,7 @@
         <button type="button" class="login-role-btn" id="role-btn-student"
           onclick="switchLoginRole('student')">🌱 학생</button>
         <button type="button" class="login-role-btn" id="role-btn-parent"
-          onclick="switchLoginRole('parent')">💌 학부모</button>
+          onclick="location.href='parent.html'">💌 학부모</button>
       </div>
 
       <div id="login-panel-teacher">
@@ -51,16 +51,6 @@
         <button type="button" class="btn btn-mindful" style="width: 100%;" onclick="loginWithCode('student')">🌱 우리 반으로
           입장하기</button>
         <div class="login-hint">선생님께 받은 학생용 코드로 입장하세요.</div>
-      </div>
-
-      <div id="login-panel-parent" style="display: none;">
-        <div class="form-group">
-          <label for="login-parent-code">학부모 입장 코드</label>
-          <input type="password" id="login-parent-code" class="form-control" placeholder="학부모용 코드를 입력하세요"
-            onkeydown="if(event.key==='Enter') loginWithCode('parent')" />
-        </div>
-        <button type="button" class="btn btn-primary" style="width:100%" onclick="loginWithCode('parent')">💌 학부모로 입장하기</button>
-        <div class="login-hint">응원을 남기고 가정 미션을 확인할 수 있어요.</div>
       </div>
 
       <div class="login-error" role="alert" id="login-error-msg"></div>
@@ -436,6 +426,22 @@
 
     <!-- TAB 5: 교사 리포트·설정 -->
     <section id="tab-report" class="tab-panel">
+      <div class="card" style="margin-bottom:20px">
+        <h3>💌 자녀별 학부모 안내장</h3>
+        <p>학생 한 명의 보석·칭찬 횟수, 미션 완료 여부와 학급 목표 달성률만 공개합니다. 변경 후 다시 공개해 주세요.</p>
+        <p>전용 서버에서만 작동합니다. 학생을 바꾸거나 로그아웃하면 발급 코드가 화면에서 사라집니다.</p>
+        <label>서버 관리 키<input class="form-control" type="password" autocomplete="off" id="family-key"></label>
+        <label>학생<select class="form-control" id="family-child" onchange="clearFamilyPanel(false)"></select></label>
+        <label><input type="checkbox" id="family-emotion"> 현재 감정 공개</label>
+        <label>공개할 개인 관찰·그림책 기록<textarea class="form-control" id="family-note" maxlength="1000"></textarea></label>
+        <label>공개할 개인 사진 한 장 (선택)<input class="form-control" type="file" accept="image/*" id="family-photo"></label>
+        <p>다른 아이의 이름이나 얼굴이 없는지 확인하세요. 다시 공개하면 이전 글과 사진은 교체됩니다.</p>
+        <button class="btn btn-primary" onclick="familyAction('issue')">발급·재발급</button>
+        <button class="btn btn-soft" onclick="familyAction('publish')">내용 다시 공개</button>
+        <button class="btn btn-soft" onclick="familyAction('inbox')">응원 확인</button>
+        <button class="btn btn-soft" onclick="familyAction('revoke')">코드 폐기·자료 삭제</button>
+        <div id="family-result" role="status" style="white-space:pre-line;overflow-wrap:anywhere"></div>
+      </div>
       <div class="two-col-grid">
         <div class="card">
           <div class="section-toolbar">
@@ -482,10 +488,7 @@
               <label>학생 입장 코드</label>
               <input type="text" id="setting-student-code" class="form-control" placeholder="예: 2026" />
             </div>
-            <div class="form-group">
-              <label for="setting-parent-code">학부모 입장 코드</label>
-              <input type="text" id="setting-parent-code" class="form-control" />
-            </div>
+
           </div>
           <button class="btn btn-primary" onclick="saveSettings()" style="width: 100%; margin-bottom: 14px;">💾 설정
             저장</button>
@@ -805,7 +808,7 @@
         <div id="qr-code-box" style="background:white; padding:14px; border-radius:12px; border:1px solid var(--border-soft);"></div>
       </div>
       <div style="background:#F0FDF4; border:1px solid #BBF7D0; border-radius:10px; padding:10px 12px; font-size:0.85rem; margin-bottom:14px; text-align:center;">
-        학생 입장 코드: <strong id="qr-student-code-display">2026</strong><br />학부모 입장 코드: <strong id="qr-parent-code-display"></strong><br />인쇄물에는 학생 코드만 표시됩니다.
+        학생 입장 코드: <strong id="qr-student-code-display">2026</strong><br />학부모용 안내장은 교사 리포트에서 별도로 발급하세요.
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
         <button class="btn btn-soft" onclick="copyShareLink()">📋 링크 복사</button>
@@ -822,6 +825,7 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="data.js"></script>
+  <script src="family.js"></script>
   <script src="app.js"></script>
 </body>
 
