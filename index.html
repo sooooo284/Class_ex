@@ -10,53 +10,36 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 
-<body>
+<body class="locked">
   <!-- 로그인 화면 -->
   <div class="login-overlay" id="login-overlay">
     <div class="login-card">
       <div class="login-brand">
         <div class="login-brand-icon">💎</div>
-        <h2 id="login-class-title" style="font-size: 1.35rem; color: var(--text-main);">2학년 1반 마음보석 교실</h2>
+        <h2>마음보석 교실</h2>
         <div style="margin-top: 4px;">
           <span class="brand-subtitle">G.E.M.S 그림책 보물찾기</span>
         </div>
       </div>
 
-      <div class="login-role-tabs">
-        <button type="button" class="login-role-btn active" id="role-btn-teacher"
-          onclick="switchLoginRole('teacher')">👩‍🏫 교사</button>
-        <button type="button" class="login-role-btn" id="role-btn-student"
-          onclick="switchLoginRole('student')">🌱 학생</button>
-        <button type="button" class="login-role-btn" id="role-btn-parent"
-          onclick="location.href='parent.html'">💌 학부모</button>
-      </div>
-
-      <div id="login-panel-teacher">
-        <div class="form-group">
-          <label>교사 비밀번호</label>
-          <input type="password" id="login-teacher-pw" class="form-control" placeholder="비밀번호를 입력하세요"
-            onkeydown="if(event.key==='Enter') loginAsTeacher()" />
-        </div>
-        <button type="button" class="btn btn-primary" style="width: 100%;" onclick="loginAsTeacher()">👩‍🏫 교사로
-          로그인</button>
-        <div class="login-hint">초기 비밀번호: <code>1234</code> (교사 설정에서 변경 가능)</div>
-      </div>
-
-      <div id="login-panel-student" style="display: none;">
-        <div class="form-group">
-          <label>학생 입장 코드</label>
-          <input type="text" id="login-student-code" class="form-control" placeholder="입장 코드를 입력하세요"
-            onkeydown="if(event.key==='Enter') loginWithCode('student')" />
-        </div>
-        <button type="button" class="btn btn-mindful" style="width: 100%;" onclick="loginWithCode('student')">🌱 우리 반으로
-          입장하기</button>
-        <div class="login-hint">선생님께 받은 학생용 코드로 입장하세요.</div>
-      </div>
-
-      <div class="login-error" role="alert" id="login-error-msg"></div>
+      <form id="auth-form" hidden>
+        <label>이메일<input class="form-control" type="email" id="email" autocomplete="username" required></label>
+        <label>비밀번호<input class="form-control" type="password" id="password" autocomplete="current-password" required></label>
+        <button class="btn btn-primary" type="submit">로그인</button>
+        <button class="btn btn-soft" type="submit" value="signup">회원가입</button>
+        <p class="login-hint">교사·학생·학부모 모두 개인 계정으로 로그인합니다. 가입 후에는 계정 연결이 필요합니다.</p>
+      </form>
+      <section id="waiting" hidden>
+        <p id="account-id"></p>
+        <button class="btn btn-primary" onclick="location.reload()">연결 확인</button>
+        <button class="btn btn-soft" onclick="logout()">로그아웃</button>
+      </section>
+      <div class="login-error" role="alert" id="login-error-msg">로그인 연결을 확인하고 있어요. 화면이 바뀌지 않으면 인터넷 연결을 확인해 주세요.</div>
     </div>
   </div>
 
+  <aside id="sync" role="status" hidden></aside>
+  <main id="parent-dashboard" class="main-container" hidden></main>
   <!-- 상단 헤더 -->
   <header class="app-header">
     <div class="header-inner">
@@ -76,7 +59,7 @@
         <button class="btn btn-primary teacher-only" onclick="openClassRewardModal()">✨ 모두에게 코인</button>
         <button class="btn btn-soft teacher-only" id="btn-photo-mode" onclick="togglePhotoMode()">📸 인증샷</button>
         <button class="btn btn-soft teacher-only" onclick="openQrModal()">📱 모바일·QR</button>
-        <button class="btn btn-soft btn-sm" onclick="logout()">🚪 로그아웃</button>
+        <button class="btn btn-soft btn-sm" onclick="refreshCloud()">↻ 새로고침</button><button class="btn btn-soft btn-sm" onclick="logout()">🚪 로그아웃</button>
       </div>
     </div>
   </header>
@@ -429,19 +412,23 @@
     <!-- TAB 5: 교사 리포트·설정 -->
     <section id="tab-report" class="tab-panel">
       <div class="card" style="margin-bottom:20px">
-        <h3>💌 자녀별 학부모 안내장</h3>
-        <p>학생 한 명의 보석·칭찬 횟수, 미션 완료 여부와 학급 목표 달성률만 공개합니다. 변경 후 다시 공개해 주세요.</p>
-        <p>전용 서버에서만 작동합니다. 학생을 바꾸거나 로그아웃하면 발급 코드가 화면에서 사라집니다.</p>
-        <label>서버 관리 키<input class="form-control" type="password" autocomplete="off" id="family-key"></label>
-        <label>학생<select class="form-control" id="family-child" onchange="clearFamilyPanel(false)"></select></label>
+        <h3>🔐 개인 계정 연결과 학부모 공개</h3>
+        <p>학생·학부모가 가입 후 받은 계정 번호(UID)를 직접 확인하세요. 한 계정에 학생 한 명만 연결할 수 있습니다.</p>
+        <label>학생<select class="form-control" id="family-child" onchange="selectChild()"></select></label>
+        <div id="connections"></div>
+        <label>계정 번호(UID)<input class="form-control" id="member-id" autocomplete="off"></label>
+        <button class="btn btn-soft" onclick="manage('student')">학생 본인 연결</button>
+        <button class="btn btn-soft" onclick="manage('parent')">학부모 연결</button>
+        <p id="answers"></p>
+        <hr>
+        <h4>학부모에게 공개할 내용</h4>
+        <p>선택한 학생의 이름, 보석, 칭찬 횟수, 미션 완료 여부, 공동 목표 달성률을 공개합니다. 변경 후 다시 공개하세요.</p>
         <label><input type="checkbox" id="family-emotion"> 현재 감정 공개</label>
         <label>공개할 개인 관찰·그림책 기록<textarea class="form-control" id="family-note" maxlength="1000"></textarea></label>
         <label>공개할 개인 사진 한 장 (선택)<input class="form-control" type="file" accept="image/*" id="family-photo"></label>
         <p>다른 아이의 이름이나 얼굴이 없는지 확인하세요. 다시 공개하면 이전 글과 사진은 교체됩니다.</p>
-        <button class="btn btn-primary" onclick="familyAction('issue')">발급·재발급</button>
-        <button class="btn btn-soft" onclick="familyAction('publish')">내용 다시 공개</button>
-        <button class="btn btn-soft" onclick="familyAction('inbox')">응원 확인</button>
-        <button class="btn btn-soft" onclick="familyAction('revoke')">코드 폐기·자료 삭제</button>
+        <button class="btn btn-primary" onclick="manage('publish')">현재 내용 공개</button>
+        <button class="btn btn-soft" onclick="manage('hide')">공개 중지</button>
         <div id="family-result" role="status" style="white-space:pre-line;overflow-wrap:anywhere"></div>
       </div>
       <div class="two-col-grid">
@@ -481,17 +468,6 @@
               <input type="text" id="setting-m3" class="form-control" placeholder="100% 보상" />
             </div>
           </div>
-          <div class="two-col-grid">
-            <div class="form-group">
-              <label>교사 로그인 비밀번호</label>
-              <input type="text" id="setting-teacher-pw" class="form-control" placeholder="예: 1234" />
-            </div>
-            <div class="form-group">
-              <label>학생 입장 코드</label>
-              <input type="text" id="setting-student-code" class="form-control" placeholder="예: 2026" />
-            </div>
-
-          </div>
           <button class="btn btn-primary" onclick="saveSettings()" style="width: 100%; margin-bottom: 14px;">💾 설정
             저장</button>
 
@@ -502,7 +478,7 @@
               📥 백업 불러오기
               <input type="file" accept=".json" style="display: none;" onchange="importAllData(event)" />
             </label>
-            <button class="btn btn-soft btn-sm" style="color: #DC2626;" onclick="resetAllData()">🗑️ 초기 샘플로 리셋</button>
+            <button class="btn btn-soft" onclick="migrateLocal()">기존 기기 자료 가져오기</button>
           </div>
         </div>
       </div>
@@ -811,7 +787,7 @@
         <div id="qr-code-box" style="background:white; padding:14px; border-radius:12px; border:1px solid var(--border-soft);"></div>
       </div>
       <div style="background:#F0FDF4; border:1px solid #BBF7D0; border-radius:10px; padding:10px 12px; font-size:0.85rem; margin-bottom:14px; text-align:center;">
-        학생 입장 코드: <strong id="qr-student-code-display">2026</strong><br />학부모용 안내장은 교사 리포트에서 별도로 발급하세요.
+        가입 후 선생님께 계정 번호(UID)를 알려 주세요.
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
         <button class="btn btn-soft" onclick="copyShareLink()">📋 링크 복사</button>
@@ -826,10 +802,14 @@
   <!-- 토스트 알림 -->
   <div class="toast" id="toast"></div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script crossorigin="anonymous" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script crossorigin="anonymous" integrity="sha384-g8TQpKstPpyDTjwOLNQvGR++9KAGGvtxWv+P5XmDd3QZQx1jie8r1hx0gVpD+cdb" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.3/dist/umd/supabase.js"></script>
+  <script crossorigin="anonymous" integrity="sha384-pcBjnGbkyKeOXaoFkmJiuR9E08/6gkmus6/Strimnxtl3uk0Hx23v345pWyC/MMr" src="https://cdn.jsdelivr.net/npm/dompurify@3.3.3/dist/purify.min.js"></script>
+  <script src="supabase-config.js"></script>
   <script src="data.js"></script>
-  <script src="family.js"></script>
   <script src="app.js"></script>
+  <script src="cloud.js"></script>
+  <script src="family.js"></script>
 </body>
 
 </html>

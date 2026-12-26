@@ -1,5 +1,4 @@
 const STORAGE_KEY = 'maeumkong_gems_v1';
-const SESSION_KEY = 'maeumkong_session_v1';
 let currentUserRole = null;
 
 let state = {
@@ -8,10 +7,8 @@ let state = {
     coinUnit: '보석',
     goalTitle: '우리 반 보드게임 데이',
     goalTarget: 100,
-    goalCurrent: 45,
-    milestones: ['🍪 다 같이 간식 파티', '🎲 10분 자유놀이', '🎉 보드게임 데이'],
-    teacherPassword: '1234',
-    studentCode: '2026'
+    goalCurrent: 0,
+    milestones: ['🍪 다 같이 간식 파티', '🎲 10분 자유놀이', '🎉 보드게임 데이']
   },
   students: [],
   books: [],
@@ -43,79 +40,26 @@ function initApp() {
   new ResizeObserver(() => {
     document.documentElement.style.setProperty('--menu-top', (header.offsetHeight + 14) + 'px');
   }).observe(header);
-  const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved) {
-    try {
-      state = JSON.parse(saved);
-    } catch (e) {
-      loadDefaultState();
-    }
-  } else {
-    loadDefaultState();
-  }
-  if (!state.routineInputs) state.routineInputs = {};
-  if (!state.kediSurvey || !state.kediSurvey.length) state.kediSurvey = JSON.parse(JSON.stringify(DEFAULT_KEDI_SURVEY));
-  if (!state.settings.milestones) state.settings.milestones = ['🍪 다 같이 간식 파티', '🎲 10분 자유놀이', '🎉 보드게임 데이'];
-  if (state.settings.className === '2학년 1반 마음콩 교실') state.settings.className = '2학년 1반 마음보석 교실';
-  if (state.settings.coinUnit === '콩') state.settings.coinUnit = '보석';
-  // 기존 12명 샘플 사용자에게 13~15번 학생 자동 보충
-  if (state.students.length === 12 && state.students[0] && state.students[0].id === 'st1') {
-    state.students.push(...JSON.parse(JSON.stringify(DEFAULT_STUDENTS.slice(12))));
-  }
-  if (!state.parentCheers) state.parentCheers = [];
-  if (!state.homeworks || !state.homeworks.length) {
-    state.homeworks = [
-      { id: 'hw1', title: '🌙 가족과 함께 지구를 위한 10분 소등 실천' },
-      { id: 'hw2', title: '💬 가족 존중 소통 Day (아 그렇구나 대화법)' },
-      { id: 'hw3', title: '📚 그림책 읽고 가족과 인성 보물 한 줄 나누기' }
-    ];
-  }
-  if (!state.hwSubmissions) state.hwSubmissions = {};
-  if (!state.settings.teacherPassword) state.settings.teacherPassword = '1234';
-  normalizeCodes(state.settings);
-
   initDrawCanvas();
   populateStaticSelects();
   renderAll();
-  initAuth();
+  applyAuthRole(currentUserRole);
 
   const today = new Date().toISOString().split('T')[0];
   const dateEl = document.getElementById('album-date');
   if (dateEl) dateEl.value = today;
 }
 
-function loadDefaultState() {
-  state.students = JSON.parse(JSON.stringify(DEFAULT_STUDENTS));
-  state.books = JSON.parse(JSON.stringify(DEFAULT_BOOKS));
-  state.shopItems = JSON.parse(JSON.stringify(DEFAULT_SHOP_ITEMS));
-  state.kediSurvey = JSON.parse(JSON.stringify(DEFAULT_KEDI_SURVEY));
-  state.declaredValues = [
-    { id: 'dv1', text: '친구의 다름을 "아, 그렇구나!" 하고 존중하기', bookTitle: '곰씨의 의자', date: '2026-04-10' },
-    { id: 'dv2', text: '화가 날 때 물풀 시계 보며 90초 숨쉬기', bookTitle: '화난 마음 안아주기', date: '2026-03-25' }
+function newClass() {
+  state.books = structuredClone(DEFAULT_BOOKS);
+  state.shopItems = structuredClone(DEFAULT_SHOP_ITEMS);
+  state.kediSurvey = DEFAULT_KEDI_SURVEY.map(row => ({...row, pre:0, post:0}));
+  state.homeworks = [
+    { id:'hw1', title:'🌙 가족과 함께 지구를 위한 10분 소등 실천' },
+    { id:'hw2', title:'💬 가족 존중 소통 Day (아 그렇구나 대화법)' },
+    { id:'hw3', title:'📚 그림책 읽고 가족과 인성 보물 한 줄 나누기' }
   ];
-  state.album = [
-    {
-      id: 'al1',
-      title: '「곰씨의 의자」 관점의 원 활동 & 아 그렇구나 대화법',
-      pillar: 'E',
-      date: '2026-04-15',
-      photo: '',
-      studentQuote: '친구와 내 생각이 달라도 친구의 의견을 존중할 거예요! - 박보물',
-      teacherNote: '서로의 얼굴을 보며 그리기와 관점의 원 사고루틴을 통해 다름을 틀림이 아닌 개성으로 받아들이게 되었습니다.'
-    }
-  ];
-  state.logs = [
-    '☀️ 오늘 우리 반 마음콩 교실이 시작되었어요!'
-  ];
-  saveState();
-}
-
-function saveState() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch (e) {
-    showToast('저장 공간이 부족합니다. 오래된 사진이나 백업을 정리해 주세요.');
-  }
+  return state;
 }
 
 function renderAll() {
@@ -128,7 +72,7 @@ function renderAll() {
   renderAlbum();
   renderKediChart();
   loadSettingsForm();
-  refreshFamilyPanel();
+  if (currentUserRole === "teacher") refreshFamilyPanel();
 }
 
 const roles = {
@@ -136,55 +80,8 @@ const roles = {
   student: { label: '🌱 학생', tabs: ['tab-classroom', 'tab-books', 'tab-shop', 'tab-mission'] },
 };
 
-function normalizeCodes(settings) {
-  settings.studentCode ||= '2026';
-  delete settings.parentCode;
-}
-
-function initAuth() {
-  const saved = sessionStorage.getItem(SESSION_KEY);
-  if (Object.hasOwn(roles, saved)) applyAuthRole(saved);
-  else logout();
-}
-
-function switchLoginRole(role) {
-  for (const key of Object.keys(roles)) {
-    const button = document.getElementById('role-btn-' + key);
-    button.classList.toggle('active', key === role);
-    button.setAttribute('aria-pressed', String(key === role));
-    const panel = document.getElementById('login-panel-' + key);
-    panel.style.display = key === role ? 'block' : 'none';
-    panel.querySelector('input').value = '';
-  }
-  document.getElementById('login-error-msg').textContent = '';
-}
-function loginAsTeacher() {
-  const input = document.getElementById('login-teacher-pw').value.trim();
-  const expected = state.settings.teacherPassword || '1234';
-  if (input !== expected) {
-    document.getElementById('login-error-msg').textContent = '교사 비밀번호가 올바르지 않습니다.';
-    return;
-  }
-  document.getElementById('login-teacher-pw').value = '';
-  applyAuthRole('teacher');
-  showToast('👩‍🏫 교사 모드로 로그인했어요!');
-}
-
-function loginWithCode(role) {
-  if (role !== 'student') return;
-  const field = document.getElementById('login-' + role + '-code');
-  if (field.value.trim() !== state.settings[role + 'Code']) {
-    document.getElementById('login-error-msg').textContent = roles[role].label + ' 입장 코드를 확인해 주세요.';
-    return;
-  }
-  field.value = '';
-  applyAuthRole(role);
-  showToast(roles[role].label + ' 모드로 입장했어요!');
-}
-
 function applyAuthRole(role) {
   currentUserRole = role;
-  sessionStorage.setItem(SESSION_KEY, role);
   document.body.classList.toggle('student-mode', role === 'student');
 
   document.getElementById('header-role-badge').textContent = roles[role].label + ' 모드';
@@ -196,18 +93,6 @@ function applyAuthRole(role) {
   document.getElementById('login-overlay').classList.add('hidden');
   document.getElementById('login-error-msg').textContent = '';
   document.querySelectorAll('body > :not(.login-overlay)').forEach(el => el.inert = false);
-}
-
-function logout() {
-  clearFamilyPanel();
-  const lastRole = currentUserRole || 'teacher';
-  currentUserRole = null;
-  sessionStorage.removeItem(SESSION_KEY);
-  document.body.classList.remove('student-mode', 'parent-mode', 'photo-mode');
-  document.querySelectorAll('.open').forEach(el => el.classList.remove('open'));
-  document.querySelectorAll('body > :not(.login-overlay)').forEach(el => el.inert = true);
-  switchLoginRole(lastRole);
-  document.getElementById('login-overlay').classList.remove('hidden');
 }
 
 function switchTab(tabId, btn) {
@@ -238,8 +123,6 @@ function togglePhotoMode() {
 // 헤더 & 최상단 우리 반 인성 보물함 렌더링
 function renderHeader() {
   document.getElementById('header-class-name').textContent = state.settings.className;
-  const loginTitleEl = document.getElementById('login-class-title');
-  if (loginTitleEl) loginTitleEl.textContent = state.settings.className;
   document.querySelectorAll('.coin-unit').forEach(el => el.textContent = state.settings.coinUnit);
   document.getElementById('goal-title-text').textContent = state.settings.goalTitle;
   document.getElementById('goal-current').textContent = state.settings.goalCurrent;
@@ -268,7 +151,7 @@ function renderHeader() {
   if (milestonesEl) {
     const ms = state.settings.milestones || ['🍪 다 같이 간식 파티', '🎲 10분 자유놀이', '🎉 보드게임 데이'];
     const thresholds = [30, 60, 100];
-    milestonesEl.innerHTML = thresholds.map((th, i) => {
+    safeView(milestonesEl).html = thresholds.map((th, i) => {
       const needGems = Math.round((th / 100) * target);
       return `
         <div class="milestone-card ${pct >= th ? 'reached' : ''}">
@@ -294,7 +177,7 @@ function renderClassroom() {
   });
 
   const pillsEl = document.getElementById('emotion-summary-pills');
-  pillsEl.innerHTML = EMOTIONS.map(e =>
+  safeView(pillsEl).html = EMOTIONS.map(e =>
     `<span class="emotion-pill">${e.icon} ${e.label} <strong>${counts[e.id]}</strong></span>`
   ).join('');
 
@@ -308,7 +191,7 @@ function renderClassroom() {
 
   // 학생 카드
   const grid = document.getElementById('student-grid');
-  grid.innerHTML = state.students.map(st => {
+  safeView(grid).html = state.students.map(st => {
     const em = EMOTIONS.find(e => e.id === st.emotion) || EMOTIONS[0];
     const avatarHtml = st.avatarImage
       ? `<img src="${st.avatarImage}" alt="${st.name}" />`
@@ -326,7 +209,7 @@ function renderClassroom() {
 
   // 활동 로그
   const logEl = document.getElementById('activity-log-list');
-  logEl.innerHTML = state.logs.slice(0, 8).map(l => `<div>• ${l}</div>`).join('');
+  safeView(logEl).html = state.logs.slice(0, 8).map(l => `<div>• ${l}</div>`).join('');
 }
 
 function addLog(msg) {
@@ -346,7 +229,7 @@ function openStudentModal(studentId) {
 
   // 감정 버튼
   const emContainer = document.getElementById('modal-emotion-buttons');
-  emContainer.innerHTML = EMOTIONS.map(e => `
+  safeView(emContainer).html = EMOTIONS.map(e => `
     <button class="btn btn-soft btn-sm ${st.emotion === e.id ? 'active' : ''}" onclick="setStudentEmotion('${e.id}')">
       ${e.icon} ${e.label}
     </button>
@@ -357,7 +240,7 @@ function openStudentModal(studentId) {
 
   // G.E.M.S 12대 보물 코인 버튼
   const gemsContainer = document.getElementById('modal-gems-buttons');
-  gemsContainer.innerHTML = ALL_TREASURES.map(t => `
+  safeView(gemsContainer).html = ALL_TREASURES.map(t => `
     <button class="btn btn-soft btn-sm" style="flex-direction: column; height: auto; padding: 8px 4px;" onclick="giveTreasureCoin('${t.id}')">
       <span style="font-size: 1.2rem;">${t.icon}</span>
       <span class="gems-badge ${t.colorClass}" style="font-size: 0.75rem;">${t.name}</span>
@@ -369,7 +252,7 @@ function openStudentModal(studentId) {
   if (!st.coupons || st.coupons.length === 0) {
     couponEl.textContent = '아직 구매한 쿠폰이 없어요. 상점에서 코인을 사용해 보세요!';
   } else {
-    couponEl.innerHTML = st.coupons.map((c, idx) => `
+    safeView(couponEl).html = st.coupons.map((c, idx) => `
       <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: var(--bg-soft); border-radius: 8px; margin-bottom: 4px;">
         <span>${c.icon} ${c.name}</span>
         <button class="btn btn-soft btn-sm" onclick="useCoupon('${st.id}', ${idx})">사용 완료</button>
@@ -386,7 +269,7 @@ function setStudentEmotion(emotionId) {
   st.emotion = emotionId;
   const em = EMOTIONS.find(e => e.id === emotionId);
   addLog(`${st.name} 학생이 오늘의 마음 날씨를 [${em.icon} ${em.label}]으로 표현했어요.`);
-  saveState();
+  saveState('emotion', {value:emotionId});
   renderClassroom();
   openStudentModal(selectedStudentId);
 }
@@ -422,7 +305,7 @@ function useCoupon(studentId, couponIdx) {
   if (!st) return;
   const removed = st.coupons.splice(couponIdx, 1)[0];
   addLog(`${st.name} 학생이 [${removed.name}] 쿠폰을 사용했어요!`);
-  saveState();
+  saveState('coupon', {key:String(couponIdx)});
   openStudentModal(studentId);
   showToast('쿠폰을 멋지게 사용했어요!');
 }
@@ -430,7 +313,7 @@ function useCoupon(studentId, couponIdx) {
 // 학급 전체 코인 & 1인 1역 주급
 function openClassRewardModal() {
   const container = document.getElementById('class-reward-gems');
-  container.innerHTML = ALL_TREASURES.map(t => `
+  safeView(container).html = ALL_TREASURES.map(t => `
     <button class="btn btn-soft btn-sm" onclick="rewardWholeClass('${t.id}')">
       ${t.icon} ${t.name}
     </button>
@@ -540,7 +423,7 @@ function submitGratitudeMindful() {
   if (!val) return showToast('고마웠던 일이나 칭찬 한 줄을 적어주세요!');
   addLog(`🙏 오늘의 감사 나눔: "${val}"`);
   input.value = '';
-  completeMindfulReward('감사 한 줄 나누기');
+  completeMindfulReward('감사 한 줄 나누기 · ' + val);
 }
 
 function openMindfulModal() {
@@ -594,10 +477,15 @@ function stopMindfulTimer() {
 
 function completeMindfulReward(modeName = '마음챙김') {
   stopMindfulTimer();
+  if (currentUserRole === 'student') {
+    saveState('mindful', {value:modeName});
+    closeModal('mindful-modal');
+    return;
+  }
   state.students.forEach(s => s.coins += 1);
   state.settings.goalCurrent += 5;
   addLog(`🌿 우리 반 모두가 [${modeName}] 활동을 마쳐 +1${state.settings.coinUnit}을 받았어요!`);
-  saveState();
+  saveState('mindful', {value:modeName});
   renderHeader();
   renderClassroom();
   closeModal('mindful-modal');
@@ -607,15 +495,15 @@ function completeMindfulReward(modeName = '마음챙김') {
 // 3. 그림책 보물찾기 & 사고 루틴 (교사 커스텀 추가·수정·삭제)
 function populateStaticSelects() {
   const trSelect = document.getElementById('book-treasure-select');
-  trSelect.innerHTML = ALL_TREASURES.map(t =>
+  safeView(trSelect).html = ALL_TREASURES.map(t =>
     `<option value="${t.id}">[${t.pillar}] ${t.icon} ${t.name}</option>`
   ).join('');
 
   const rtSelect = document.getElementById('book-routine-select');
   const rtBoardSelect = document.getElementById('routine-selector');
   const rtOptions = THINKING_ROUTINES.map(r => `<option value="${r.id}">${r.name}</option>`).join('');
-  rtSelect.innerHTML = rtOptions;
-  rtBoardSelect.innerHTML = rtOptions;
+  safeView(rtSelect).html = rtOptions;
+  safeView(rtBoardSelect).html = rtOptions;
 }
 
 function renderBooks() {
@@ -623,7 +511,7 @@ function renderBooks() {
   const list = filter === 'ALL' ? state.books : state.books.filter(b => b.pillar === filter);
   const grid = document.getElementById('book-grid');
 
-  grid.innerHTML = list.map(b => {
+  safeView(grid).html = list.map(b => {
     const tr = ALL_TREASURES.find(t => t.id === b.treasureId) || ALL_TREASURES[0];
     const rt = THINKING_ROUTINES.find(r => r.id === b.routineId) || THINKING_ROUTINES[0];
     const coverHtml = b.coverUrl
@@ -766,7 +654,7 @@ function renderRoutineBoard() {
 
   const keyPrefix = `${state.activeBookId || 'general'}_${rt.id}`;
   const fieldsEl = document.getElementById('routine-fields');
-  fieldsEl.innerHTML = rt.fields.map((label, i) => {
+  safeView(fieldsEl).html = rt.fields.map((label, i) => {
     const val = state.routineInputs[`${keyPrefix}_${i}`] || '';
     return `
       <div class="routine-field-box">
@@ -779,7 +667,7 @@ function renderRoutineBoard() {
 
 function saveRoutineInput(key, val) {
   state.routineInputs[key] = val;
-  saveState();
+  saveState('routine', {key,value:val});
 }
 
 function declareDiscoveredValue() {
@@ -809,7 +697,7 @@ function declareDiscoveredValue() {
 
 function renderDeclaredValues() {
   const listEl = document.getElementById('declared-values-list');
-  listEl.innerHTML = state.declaredValues.map(dv => `
+  safeView(listEl).html = state.declaredValues.map(dv => `
     <span class="gems-badge gems-E" style="padding: 6px 12px; font-size: 0.88rem;">
       💎 ${dv.text} <small style="opacity:0.7;">(${dv.bookTitle})</small>
     </span>
@@ -820,13 +708,13 @@ function renderDeclaredValues() {
 function renderShop() {
   const selectEl = document.getElementById('shop-buyer-select');
   const prevVal = selectEl.value;
-  selectEl.innerHTML = state.students.map(s =>
+  safeView(selectEl).html = state.students.map(s =>
     `<option value="${s.id}">${s.avatar} ${s.name} (${s.coins}${state.settings.coinUnit})</option>`
   ).join('');
   if (prevVal && state.students.some(s => s.id === prevVal)) selectEl.value = prevVal;
 
   const grid = document.getElementById('shop-grid');
-  grid.innerHTML = state.shopItems.map(item => `
+  safeView(grid).html = state.shopItems.map(item => `
     <div class="shop-card ${item.type === 'ethical' ? 'ethical' : ''}">
       <div>
         <div class="shop-icon">${item.icon}</div>
@@ -861,7 +749,7 @@ function buyShopItem(itemId) {
     addLog(`🛍️ ${st.name} 학생이 [${item.name}]을(를) 구매했어요!`);
   }
 
-  saveState();
+  saveState('buy', {key:itemId});
   renderHeader();
   renderClassroom();
   renderShop();
@@ -876,7 +764,7 @@ function donateToClassGoal(amount) {
   st.coins -= amount;
   state.settings.goalCurrent += amount;
   addLog(`🌳 ${st.name} 학생이 우리 반 공동체 보석함에 ${amount}${state.settings.coinUnit}을 나누어 주었어요!`);
-  saveState();
+  saveState('donate', {key:String(amount)});
   renderHeader();
   renderClassroom();
   renderShop();
@@ -958,7 +846,7 @@ function compressImage(file, maxWidth, callback) {
 
 function renderAlbum() {
   const grid = document.getElementById('album-grid');
-  grid.innerHTML = state.album.map(item => {
+  safeView(grid).html = state.album.map(item => {
     const p = GEMS_PILLARS[item.pillar] || GEMS_PILLARS.G;
     const photoHtml = item.photo
       ? `<img class="album-photo" src="${item.photo}" alt="${item.title}" />`
@@ -990,7 +878,7 @@ function deleteAlbum(id) {
 // 6. KEDI형 사전-사후 변화 그래프
 function renderKediChart() {
   const container = document.getElementById('kedi-chart-container');
-  container.innerHTML = state.kediSurvey.map((row, idx) => {
+  safeView(container).html = state.kediSurvey.map((row, idx) => {
     const diff = (row.post - row.pre).toFixed(2);
     const prePct = Math.round((row.pre / 5) * 100);
     const postPct = Math.round((row.post / 5) * 100);
@@ -1034,7 +922,7 @@ function printCurrentRoutine() {
   const rt = THINKING_ROUTINES.find(r => r.id === state.activeRoutineId) || THINKING_ROUTINES[0];
   const book = state.books.find(b => b.id === state.activeBookId);
   const printArea = document.getElementById('print-area');
-  printArea.innerHTML = `
+  safeView(printArea).html = `
     <div class="print-worksheet">
       <h2 style="text-align:center; margin-bottom:8px;">📚 그림책 보·물·찾·기 사고 루틴 활동지</h2>
       <p style="text-align:center; margin-bottom:16px;">도서: <strong>${book ? book.title : '우리 반 그림책'}</strong> | 루틴: <strong>${rt.name}</strong> | 이름: ____________</p>
@@ -1064,7 +952,7 @@ function printOfflineKit(type) {
         <small>G.E.M.S 인성 보물 화폐</small>
       </div>
     `).join('');
-    printArea.innerHTML = `<h2 style="text-align:center; margin-bottom:14px;">🪙 실물 ${unit} 화폐 도안</h2><div class="print-grid">${coinsHtml}</div>`;
+    safeView(printArea).html = `<h2 style="text-align:center; margin-bottom:14px;">🪙 실물 ${unit} 화폐 도안</h2><div class="print-grid">${coinsHtml}</div>`;
   } else if (type === 'coupons') {
     const couponsHtml = state.shopItems.map(item => `
       <div class="print-ticket">
@@ -1074,9 +962,9 @@ function printOfflineKit(type) {
         <strong>${item.price} ${unit}</strong>
       </div>
     `).join('');
-    printArea.innerHTML = `<h2 style="text-align:center; margin-bottom:14px;">🎟️ 우리 반 행복 상점 쿠폰</h2><div class="print-grid">${couponsHtml}</div>`;
+    safeView(printArea).html = `<h2 style="text-align:center; margin-bottom:14px;">🎟️ 우리 반 행복 상점 쿠폰</h2><div class="print-grid">${couponsHtml}</div>`;
   } else if (type === 'sel_sheet') {
-    printArea.innerHTML = `
+    safeView(printArea).html = `
       <div class="print-worksheet">
         <h2 style="text-align:center; margin-bottom:12px;">🌤️ 오늘의 마음 날씨 & 마음 우체국 엽서</h2>
         <p style="margin-bottom:16px;">날짜: ____년 __월 __일 | 이름: ____________</p>
@@ -1093,6 +981,7 @@ function printOfflineKit(type) {
       </div>
     `;
   } else if (type === 'contest_report') {
+    if (currentUserRole === 'teacher') saveState('class_report');
     const albumHtml = state.album.map(a => `
       <div style="border:1px solid #D1D5DB; border-radius:10px; padding:12px; margin-bottom:12px; page-break-inside:avoid;">
         <strong>[${a.date}] ${a.title}</strong>
@@ -1101,7 +990,7 @@ function printOfflineKit(type) {
         ${a.teacherNote ? `<p>📝 교사 성찰: ${a.teacherNote}</p>` : ''}
       </div>
     `).join('');
-    printArea.innerHTML = `
+    safeView(printArea).html = `
       <div>
         <h1 style="text-align:center; margin-bottom:6px;">${state.settings.className} — G.E.M.S 사회정서교육 성과 리포트</h1>
         <p style="text-align:center; color:#4B5563; margin-bottom:20px;">2026 교육부·경기도교육청 인성교육 연계 실천 사례</p>
@@ -1127,19 +1016,10 @@ function loadSettingsForm() {
   document.getElementById('setting-m1').value = ms[0] || '';
   document.getElementById('setting-m2').value = ms[1] || '';
   document.getElementById('setting-m3').value = ms[2] || '';
-  const pwEl = document.getElementById('setting-teacher-pw');
-  const codeEl = document.getElementById('setting-student-code');
-  if (pwEl) pwEl.value = state.settings.teacherPassword || '1234';
-  if (codeEl) codeEl.value = state.settings.studentCode || '2026';
 }
 
 function saveSettings() {
   if (currentUserRole !== 'teacher') return;
-  const student = document.getElementById('setting-student-code').value.trim();
-  const teacher = document.getElementById('setting-teacher-pw').value.trim() || state.settings.teacherPassword;
-  if (!student || student === teacher) {
-    return showToast('교사 비밀번호와 학생 코드를 다르게 입력해 주세요.');
-  }
   state.settings.className = document.getElementById('setting-class-name').value.trim() || '우리 반 마음콩 교실';
   state.settings.coinUnit = document.getElementById('setting-coin-unit').value.trim() || '콩';
   state.settings.goalTitle = document.getElementById('setting-goal-title').value.trim() || '공동체 목표';
@@ -1149,10 +1029,6 @@ function saveSettings() {
     document.getElementById('setting-m2').value.trim() || '🎲 자유놀이',
     document.getElementById('setting-m3').value.trim() || '🎉 보드게임 데이'
   ];
-  const pwEl = document.getElementById('setting-teacher-pw');
-  const codeEl = document.getElementById('setting-student-code');
-  if (pwEl && pwEl.value.trim()) state.settings.teacherPassword = pwEl.value.trim();
-  if (codeEl && codeEl.value.trim()) state.settings.studentCode = codeEl.value.trim();
   saveState();
   renderAll();
   showToast('학급 설정이 저장되었어요!');
@@ -1213,6 +1089,7 @@ function importBulkStudents() {
 
   if (newStudents.length === 0) return showToast('등록할 학생 이름을 찾지 못했어요.');
   if (replace) {
+    if (!confirm('명단 교체 시 이전 학생 계정 연결과 공개 자료가 해제됩니다. 전체 백업을 받은 후 진행하세요.')) return;
     state.students = newStudents;
   } else {
     state.students = state.students.concat(newStudents);
@@ -1292,7 +1169,7 @@ function saveDrawnCharacter() {
   if (!st) return;
   const canvas = document.getElementById('char-draw-canvas');
   st.avatarImage = canvas.toDataURL('image/jpeg', 0.8);
-  saveState();
+  saveState('avatar', {photo:st.avatarImage});
   renderClassroom();
   document.getElementById('char-draw-box').style.display = 'none';
   showToast(`🎨 ${st.name}의 멋진 캐릭터가 저장되었어요!`);
@@ -1304,7 +1181,7 @@ function uploadStudentCharImage(event) {
   if (!file || !st) return;
   compressImage(file, 200, (dataUrl) => {
     st.avatarImage = dataUrl;
-    saveState();
+    saveState('avatar', {photo:st.avatarImage});
     renderClassroom();
     showToast(`📷 ${st.name}의 캐릭터 그림이 등록되었어요!`);
   });
@@ -1314,6 +1191,7 @@ function uploadStudentCharImage(event) {
 function printStudentReportCard() {
   const st = state.students.find(s => s.id === selectedStudentId);
   if (!st) return;
+  if (currentUserRole === 'teacher') saveState('student_report');
   const counts = st.treasureCounts || {};
   const totalTreasures = Object.values(counts).reduce((a, b) => a + b, 0);
   const em = EMOTIONS.find(e => e.id === st.emotion) || EMOTIONS[0];
@@ -1346,7 +1224,7 @@ function printStudentReportCard() {
   }).join('');
 
   const printArea = document.getElementById('print-area');
-  printArea.innerHTML = `
+  safeView(printArea).html = `
     <div class="report-card-print">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #2E7D5B; padding-bottom:12px; margin-bottom:14px;">
         <div>
@@ -1405,30 +1283,12 @@ function exportAllData() {
   downloadJSON(state, `maeumkong_backup_${new Date().toISOString().split('T')[0]}.json`);
 }
 
-function importAllData(event) {
+async function importAllData(event) {
   const file = event.target.files[0];
   if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    try {
-      state = JSON.parse(e.target.result);
-      normalizeCodes(state.settings);
-      saveState();
-      renderAll();
-      showToast('백업 데이터를 성공적으로 불러왔어요!');
-    } catch {
-      showToast('올바른 백업 파일이 아닙니다.');
-    }
-  };
-  reader.readAsText(file);
-}
-
-function resetAllData() {
-  if (!confirm('모든 데이터를 초기 샘플 상태로 되돌릴까요?')) return;
-  localStorage.removeItem(STORAGE_KEY);
-  loadDefaultState();
-  renderAll();
-  showToast('초기 샘플 데이터로 리셋되었어요.');
+  try { await restoreClass(JSON.parse(await file.text())); }
+  catch (err) { reportError(err); }
+  event.target.value = '';
 }
 
 // 유틸리티
@@ -1439,6 +1299,11 @@ function closeModal(id) {
   document.getElementById(id).classList.remove('open');
 }
 function showToast(msg) {
+  if (failed) return;
+  if (pending) {
+    queue.then(() => { if (!failed && !pending) showToast(msg); });
+    return;
+  }
   const el = document.getElementById('toast');
   el.textContent = msg;
   el.classList.add('show');
@@ -1464,11 +1329,11 @@ function renderHomeTab() {
   const studentOptions = state.students.map(s =>
     `<option value="${s.id}">${s.avatar} ${s.name}</option>`
   ).join('');
-  pSelect.innerHTML = studentOptions;
-  hwStSelect.innerHTML = studentOptions;
+  safeView(pSelect).html = studentOptions;
+  safeView(hwStSelect).html = studentOptions;
 
   const prevHw = hwSelect.value;
-  hwSelect.innerHTML = state.homeworks.map(h =>
+  safeView(hwSelect).html = state.homeworks.map(h =>
     `<option value="${h.id}">${h.title}</option>`
   ).join('');
   if (prevHw && state.homeworks.some(h => h.id === prevHw)) hwSelect.value = prevHw;
@@ -1476,9 +1341,9 @@ function renderHomeTab() {
   // 최근 학부모 응원 목록
   const cheersEl = document.getElementById('parent-cheers-list');
   if (!state.parentCheers.length) {
-    cheersEl.innerHTML = '<div style="font-size:0.85rem; color:var(--text-muted);">아직 도착한 응원 멘트가 없어요. 첫 번째 응원을 남겨주세요!</div>';
+    safeView(cheersEl).html = '<div style="font-size:0.85rem; color:var(--text-muted);">아직 도착한 응원 멘트가 없어요. 첫 번째 응원을 남겨주세요!</div>';
   } else {
-    cheersEl.innerHTML = state.parentCheers.slice(0, 10).map(c => `
+    safeView(cheersEl).html = state.parentCheers.slice(0, 10).map(c => `
       <div style="background:white; border:1px solid var(--border-soft); border-radius:8px; padding:8px 10px; font-size:0.88rem;">
         <strong>💎 ${c.studentName}</strong>에게 <span style="color:var(--primary);">(${c.sender})</span>: "${c.message}"
         <small style="color:var(--text-muted); float:right;">${c.date}</small>
@@ -1551,7 +1416,7 @@ function submitHomework() {
     }
     document.getElementById('hw-note-input').value = '';
     fileInput.value = '';
-    saveState();
+    saveState('mission', {key:hwId,value:note,photo:photoUrl});
     renderAll();
     showToast(`🌟 ${st.name}의 가정 실천 미션 완료 (+2${state.settings.coinUnit})`);
   };
@@ -1573,7 +1438,7 @@ function renderHomeworkSubmissions() {
   const grid = document.getElementById('hw-submissions-grid');
   if (!grid) return;
 
-  grid.innerHTML = state.students.map(st => {
+  safeView(grid).html = state.students.map(st => {
     const sub = subs[st.id];
     if (sub) {
       return `
@@ -1604,11 +1469,9 @@ function renderHomeworkSubmissions() {
 function openQrModal() {
   const urlInput = document.getElementById('qr-url-input');
   const warnEl = document.getElementById('qr-local-warning');
-  const codeEl = document.getElementById('qr-student-code-display');
 
-  const currentUrl = window.location.href.split('#')[0];
+  const currentUrl = location.origin + location.pathname;
   if (urlInput) urlInput.value = currentUrl;
-  if (codeEl) codeEl.textContent = state.settings.studentCode || '2026';
 
   const isLocalOnly = currentUrl.startsWith('file://') ||
     currentUrl.includes('://localhost') ||
@@ -1625,10 +1488,10 @@ function generateQrCode() {
   if (!box || !urlInput) return;
 
   const targetUrl = urlInput.value.trim() || window.location.href;
-  box.innerHTML = '';
+  safeView(box).html = '';
 
   if (typeof QRCode === 'undefined') {
-    box.innerHTML = '<div style="padding:20px; text-align:center; font-size:0.85rem; color:var(--text-muted);">인터넷 연결 후 새로고침하면<br/>QR 코드가 자동으로 표시됩니다.</div>';
+    safeView(box).html = '<div style="padding:20px; text-align:center; font-size:0.85rem; color:var(--text-muted);">인터넷 연결 후 새로고침하면<br/>QR 코드가 자동으로 표시됩니다.</div>';
     return;
   }
 
@@ -1671,20 +1534,17 @@ function printQrPoster() {
   const qrCanvas = box.querySelector('canvas');
   const qrSrc = qrImg ? qrImg.src : (qrCanvas ? qrCanvas.toDataURL('image/png') : '');
   const url = urlInput.value.trim();
-  const code = state.settings.studentCode || '2026';
 
-  printArea.innerHTML = `
+  safeView(printArea).html = `
     <div class="print-worksheet" style="text-align:center; max-width:480px; margin:40px auto; padding:32px;">
       <h1 style="font-size:1.5rem; margin-bottom:6px;">💎 ${state.settings.className}</h1>
       <p style="color:#5C7066; margin-bottom:20px;">G.E.M.S 그림책 보물찾기 · 모바일 교실 입장 안내</p>
       ${qrSrc ? `<img src="${qrSrc}" style="width:220px; height:220px; margin:0 auto 16px; display:block;" />` : ''}
       <p style="font-size:0.9rem; word-break:break-all; color:#374151; margin-bottom:16px;">${url}</p>
       <div style="background:#EDF6F1; border:1px solid #B7DEC4; border-radius:10px; padding:12px; font-size:1.05rem;">
-        학생 입장 코드: <strong>${code}</strong>
+        개인 이메일 계정으로 로그인하세요.
       </div>
     </div>
   `;
   window.print();
 }
-
-document.addEventListener('DOMContentLoaded', initApp);
